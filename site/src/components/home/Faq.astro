@@ -13,7 +13,7 @@ const { t } = Astro.props
       {t.faq.items.map(item => (
         <details class="faq__item">
           <summary><span class="faq__q">{item.q}</span><span class="faq__icon" aria-hidden="true"></span></summary>
-          <div class="faq__a"><p class="body">{item.a}</p></div>
+          <div class="faq__a"><div class="faq__inner"><p class="body">{item.a}</p></div></div>
         </details>
       ))}
     </div>
@@ -31,6 +31,29 @@ const { t } = Astro.props
   .faq__icon::before { width: 16px; height: 1.5px; }
   .faq__icon::after { width: 1.5px; height: 16px; }
   .faq__item[open] .faq__icon::after { transform: rotate(90deg); }
-  .faq__a { padding: 0 0 24px; max-width: 40em; }
+  .faq__a { overflow: hidden; }
+  .faq__inner { padding: 0 0 24px; max-width: 40em; }
   @media (max-width: 860px) { .faq__grid { grid-template-columns: 1fr; } .faq__item summary { font-size: 17px; } }
 </style>
+<script>
+  // Animate the answer's height instead of letting it jump open.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  for (const d of document.querySelectorAll<HTMLDetailsElement>('.faq__item')) {
+    const sum = d.querySelector('summary'), body = d.querySelector<HTMLElement>('.faq__a')
+    if (!sum || !body || reduce) continue
+    let anim: Animation | null = null
+    sum.addEventListener('click', e => {
+      e.preventDefault()
+      anim?.cancel()
+      if (d.open) {
+        anim = body.animate({ height: [body.offsetHeight + 'px', '0px'] }, { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' })
+        anim.onfinish = () => { d.open = false; anim = null }
+      } else {
+        d.open = true
+        const h = body.offsetHeight
+        anim = body.animate({ height: ['0px', h + 'px'] }, { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' })
+        anim.onfinish = () => { anim = null }
+      }
+    })
+  }
+</script>

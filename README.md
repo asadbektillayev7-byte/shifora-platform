@@ -183,3 +183,17 @@ Validation commands:
 - `node --test web/src/lib/demo.test.mjs`
 - `npm --prefix server run test:unit` (does not require a database)
 - `TEST_DATABASE_URL=postgres://127.0.0.1:PORT/DISPOSABLE_DB npm --prefix server test` (the integration suite resets and seeds its test database)
+
+## December 2026 additions
+
+**Platform (web/).** Tailwind v4 utilities are available (no preflight, so the existing CSS is untouched) and new
+parts live in `web/src/components/kit/`: Ctrl/⌘+K command palette, collapsible sidebar (Ctrl/⌘+B, peeks open on
+hover), notification popover, toasts (sonner), sortable patient table, care-plan approval queue with slide-to-confirm,
+alert status history, 30-day adherence heatmap, pilot readiness checklist, animated KPI numbers, progress rings,
+sliding segmented controls and the patient tab-bar pill. A read-only audit log screen (`/shifoxona/audit`) is
+available to doctors and administrators, backed by `GET /api/audit` and by the demo clinic.
+
+**SMS sign-in.** Patients and caregivers can sign in with a one-time SMS code (`/api/auth/otp/*`). It is disabled in
+production until an SMS provider is registered in `server/src/services/sms.js` and `SMS_PROVIDER` is set; locally the
+`console` provider prints codes to the server log. Apply `server/src/db/migrations/20261207_login_codes.sql` to the
+production database before enabling it.

@@ -1,15 +1,11 @@
 ---
-import { Image } from 'astro:assets'
+import { getImage } from 'astro:assets'
 import Arrow from '../Arrow.astro'
 import { screen } from '../../lib/screens'
 import { pathFor, rich, type Dict, type Locale } from '../../i18n'
 interface Props { t: Dict; locale: Locale }
 const { t, locale } = Astro.props
-const f = (key: string) => t.platform.features.find(x => x.key === key)!
-const two1 = ['alerts', 'plans']
-const phones = ['m-patient-home', 'm-patient-meds', 'm-caregiver-home']
-const two2 = ['reports', 'questions']
-const ai = f('m-patient-assistant')
+const roles = await Promise.all(t.roles.map(async r => ({ ...r, img: await getImage({ src: screen(r.screen), width: r.device === 'desktop' ? 1400 : 480, format: 'webp' }) })))
 ---
 <section class="plat section" id="platform">
   <div class="container">
@@ -23,56 +19,25 @@ const ai = f('m-patient-assistant')
         <a class="link" href={pathFor(locale, 'platform')}>{t.platform.more}<Arrow /></a>
       </div>
     </header>
-
-    <div class="plat__stage" data-reveal>
-      <div class="plat__stage-copy">
-        <span class="tag">{f('dashboard').tag}</span>
-        <h3 class="title-sm">{f('dashboard').title}</h3>
-        <p class="body">{f('dashboard').text}</p>
+    <div class="roles" data-tabs data-reveal>
+      <div class="roles__bar" role="tablist" aria-label={t.platform.eyebrow}>
+        <span class="roles__pill" aria-hidden="true"></span>
+        {roles.map((r, i) => <button type="button" role="tab" id={`tab-${r.key}`} aria-controls={`panel-${r.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{r.label}</button>)}
       </div>
-      <figure class="frame frame--bar"><Image src={screen('dashboard')} alt={f('dashboard').title} widths={[720, 1080, 1600]} sizes="(max-width: 980px) 92vw, 62vw" /></figure>
-    </div>
-
-    <div class="plat__two">
-      {two1.map((k, i) => (
-        <article data-reveal style={`--i:${i + 1}`}>
-          <figure class="frame frame--bar"><Image src={screen(k)} alt={f(k).title} widths={[640, 960, 1280]} sizes="(max-width: 980px) 92vw, 46vw" /></figure>
-          <span class="tag">{f(k).tag}</span>
-          <h3 class="h4">{f(k).title}</h3>
-          <p class="body small">{f(k).text}</p>
-        </article>
+      {roles.map((r, i) => (
+        <div class="roles__panel" role="tabpanel" id={`panel-${r.key}`} aria-labelledby={`tab-${r.key}`} hidden={i !== 0}>
+          <div class="roles__copy">
+            <h3 class="title-sm">{r.title}</h3>
+            <p class="body">{r.text}</p>
+            <ul class="roles__points">{r.points.map(p => <li>{p}</li>)}</ul>
+          </div>
+          <div class={`roles__media roles__media--${r.device}`}>
+            {r.device === 'desktop'
+              ? <div class="browser"><div class="browser__bar" aria-hidden="true"><span class="browser__dots"><i /><i /><i /></span><span class="browser__url">shifora-platform.vercel.app</span></div><img src={r.img.src} alt={r.title} width="1440" height="900" loading="lazy" /></div>
+              : <figure class="android"><img src={r.img.src} alt={r.title} width="390" height="844" loading="lazy" /></figure>}
+          </div>
+        </div>
       ))}
-    </div>
-
-    <div class="plat__phones">
-      {phones.map((k, i) => (
-        <article data-reveal style={`--i:${i + 1}`}>
-          <figure class="phone"><Image src={screen(k)} alt={f(k).title} widths={[320, 480, 640]} sizes="(max-width: 700px) 70vw, 280px" /></figure>
-          <span class="tag">{f(k).tag}</span>
-          <h3 class="h4">{f(k).title}</h3>
-          <p class="body small">{f(k).text}</p>
-        </article>
-      ))}
-    </div>
-
-    <div class="plat__two">
-      {two2.map((k, i) => (
-        <article data-reveal style={`--i:${i + 1}`}>
-          <figure class="frame frame--bar"><Image src={screen(k)} alt={f(k).title} widths={[640, 960, 1280]} sizes="(max-width: 980px) 92vw, 46vw" /></figure>
-          <span class="tag">{f(k).tag}</span>
-          <h3 class="h4">{f(k).title}</h3>
-          <p class="body small">{f(k).text}</p>
-        </article>
-      ))}
-    </div>
-
-    <div class="plat__ai" data-reveal>
-      <figure class="phone plat__ai-phone"><Image src={screen('m-patient-assistant')} alt={ai.title} widths={[320, 480, 640]} sizes="(max-width: 700px) 60vw, 260px" /></figure>
-      <div class="plat__ai-copy">
-        <span class="tag tag--amber">{ai.tag}</span>
-        <h3 class="title-sm">{ai.title}</h3>
-        <p class="body">{ai.text}</p>
-      </div>
     </div>
   </div>
 </section>
@@ -80,24 +45,38 @@ const ai = f('m-patient-assistant')
   .plat__head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
   .plat__head .title { margin-top: 20px; }
   .plat__head-side { display: grid; gap: 18px; justify-items: start; }
-  .tag { font-size: 12px; font-weight: 620; letter-spacing: .12em; text-transform: uppercase; color: var(--teal-700); }
-  .tag--amber { color: var(--amber-ink); }
-  .plat__stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 56px); align-items: center; margin-top: clamp(40px, 6vw, 80px); }
-  .plat__stage-copy { display: grid; gap: 14px; }
-  .plat__two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 48px); margin-top: clamp(40px, 6vw, 80px); }
-  .plat__two article, .plat__phones article { display: grid; gap: 10px; align-content: start; }
-  .plat__two .frame, .plat__phones .phone { margin-bottom: 10px; }
-  .plat__phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 4vw, 48px); margin-top: clamp(40px, 6vw, 80px); }
-  .plat__phones .phone { max-width: 280px; }
-  .plat__ai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 64px); align-items: center; margin-top: clamp(40px, 6vw, 80px); padding: clamp(28px, 4vw, 56px); background: var(--teal-50); border-radius: 24px; border: 1px solid var(--teal-100); }
-  .plat__ai-phone { max-width: 260px; justify-self: center; }
-  .plat__ai-copy { display: grid; gap: 14px; }
-  @media (max-width: 980px) {
-    .plat__head, .plat__stage, .plat__ai { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 700px) {
-    .plat__two { grid-template-columns: 1fr; }
-    .plat__phones { grid-template-columns: 1fr; }
-    .plat__phones article { grid-template-columns: minmax(0, 1fr); }
-  }
+  .roles { margin-top: clamp(36px, 5vw, 64px); }
+  .roles__bar { position: relative; display: inline-flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--line); max-width: 100%; overflow-x: auto; }
+  .roles__bar button { position: relative; z-index: 1; min-height: 46px; padding: 0 20px; border-radius: 999px; font-weight: 580; font-size: 15.5px; color: var(--ink-2); white-space: nowrap; transition: color .3s var(--ease); }
+  .roles__bar button[aria-selected='true'] { color: var(--paper); }
+  .roles__pill { position: absolute; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 999px; background: var(--teal-800); transition: transform .45s var(--ease), width .45s var(--ease); }
+  .roles__panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: clamp(24px, 4vw, 64px); align-items: center; margin-top: clamp(28px, 4vw, 44px); animation: panel-in .5s var(--ease); }
+  .roles__panel[hidden] { display: none; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .roles__panel { animation: none; } .roles__pill { transition: none; } }
+  .roles__copy { display: grid; gap: 16px; align-content: start; }
+  .roles__points { display: grid; gap: 10px; margin-top: 6px; }
+  .roles__points li { position: relative; padding-left: 22px; color: var(--ink-2); }
+  .roles__points li::before { content: ''; position: absolute; left: 0; top: 9px; width: 10px; height: 10px; border-radius: 3px; background: var(--amber); }
+  .roles__media--phone { display: flex; justify-content: center; padding: 20px 0; background: radial-gradient(closest-side, var(--teal-50), transparent); }
+  .roles__media--phone .android { width: min(300px, 72%); }
+  @media (max-width: 900px) { .plat__head, .roles__panel { grid-template-columns: 1fr; } }
 </style>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role=tab]'))
+    const pill = root.querySelector<HTMLElement>('.roles__pill')
+    const move = (b: HTMLElement) => { if (pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)` } }
+    const select = (b: HTMLButtonElement, focus = false) => {
+      tabs.forEach(x => { const on = x === b; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; const p = document.getElementById(x.getAttribute('aria-controls') || ''); if (p) p.hidden = !on })
+      move(b); if (focus) b.focus()
+    }
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => select(b))
+      b.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true) } })
+    })
+    const cur = tabs.find(b => b.getAttribute('aria-selected') === 'true') || tabs[0]
+    move(cur); addEventListener('resize', () => move(tabs.find(b => b.getAttribute('aria-selected') === 'true') || tabs[0]))
+    document.fonts?.ready.then(() => move(tabs.find(b => b.getAttribute('aria-selected') === 'true') || tabs[0]))
+  }
+</script>

@@ -1,0 +1,36 @@
+---
+import CapsuleScene from '../react/CapsuleScene.tsx'
+import { rich, type Dict } from '../../i18n'
+interface Props { t: Dict }
+const { t } = Astro.props
+const c = t.capsule
+---
+<section class="capsule dark" aria-labelledby="capsule-title">
+  <div class="container capsule__grid">
+    <div class="capsule__copy">
+      <p class="eyebrow" data-reveal>{c.eyebrow}</p>
+      <h2 class="title" id="capsule-title" data-reveal style="--i:1" set:html={rich(c.title)} />
+      <p class="lead" data-reveal style="--i:2">{c.body}</p>
+      <div class="capsule__stat" data-reveal style="--i:3">
+        <span class="num capsule__value">{c.stat}</span>
+        <span class="small capsule__label" set:html={rich(`${c.statLabel} [${c.fn}]`)} />
+      </div>
+      <p class="small capsule__hint" data-reveal style="--i:4">{c.hint}</p>
+    </div>
+    <div class="capsule__stage">
+      <CapsuleScene client:visible label={c.label} mix={55} />
+    </div>
+  </div>
+</section>
+<style>
+  .capsule { padding: clamp(64px, 9vw, 128px) 0; overflow: hidden; background: radial-gradient(60% 70% at 72% 50%, #17413a 0%, var(--teal-900) 70%); }
+  .capsule__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+  .capsule__copy .title { margin-top: 20px; }
+  .capsule__copy .lead { margin-top: 22px; }
+  .capsule__stat { margin-top: 30px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding-top: 24px; border-top: 1px solid var(--line-dark); }
+  .capsule__value { font-size: clamp(48px, 5vw, 72px); color: var(--amber); line-height: 1; }
+  .capsule__label { color: rgba(246, 244, 238, 0.72); max-width: 22em; }
+  .capsule__hint { margin-top: 18px; color: rgba(246, 244, 238, 0.5); }
+  .capsule__stage { aspect-ratio: 1; width: 100%; max-width: 600px; justify-self: center; }
+  @media (max-width: 900px) { .capsule__grid { grid-template-columns: 1fr; } .capsule__stage { max-width: 440px; } }
+</style>

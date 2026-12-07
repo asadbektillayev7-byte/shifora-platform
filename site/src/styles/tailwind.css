@@ -1,0 +1,15 @@
+/* Tailwind utilities for React islands. Preflight is left out on purpose so the
+   existing hand-written styles in global.css keep working unchanged. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+  --color-paper: #f6f4ee;
+  --color-ink: #15302a;
+  --color-teal: #17645b;
+  --color-teal-900: #0f2e28;
+  --color-amber: #f1cd6d;
+  --font-sans: 'Wix Madefor Text Variable', system-ui, sans-serif;
+  --font-display: 'Wix Madefor Display Variable', system-ui, sans-serif;
+}

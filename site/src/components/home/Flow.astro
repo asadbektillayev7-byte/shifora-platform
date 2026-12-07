@@ -3,6 +3,14 @@ import { rich, type Dict } from '../../i18n'
 interface Props { t: Dict }
 const { t } = Astro.props
 const d = t.flow.diagram
+const q = t.queue
+const edges = [
+  { id: 'approve', d: 'M120,116 C120,170 200,160 268,190', cls: 'strong' },
+  { id: 'alerts', d: 'M300,160 C260,110 230,100 222,84', cls: 'alert' },
+  { id: 'remind', d: 'M470,160 C500,130 540,122 566,116', cls: '' },
+  { id: 'readings', d: 'M640,116 C640,170 560,170 492,206', cls: '' },
+  { id: 'status', d: 'M470,240 C500,290 520,300 538,312', cls: '' },
+]
 ---
 <section class="flow section" id="flow">
   <div class="container">
@@ -11,34 +19,41 @@ const d = t.flow.diagram
       <h2 class="title" data-reveal style="--i:1" set:html={rich(t.flow.title)} />
       <p class="lead" data-reveal style="--i:2">{t.flow.lead}</p>
     </header>
-    <figure class="flow__diagram" data-reveal style="--i:2">
-      <svg viewBox="0 0 760 400" role="img" aria-label={`${d.clinic} · ${d.plan} · ${d.patient} · ${d.caregiver}`}>
-        <defs>
-          <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)" /></marker>
-          <marker id="flow-arrow-strong" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--teal-800)" /></marker>
-        </defs>
-        <!-- clinic -> plan (approval) -->
-        <path class="flow__edge flow__edge--strong" d="M120,116 C120,170 200,160 268,190" marker-end="url(#flow-arrow-strong)" />
-        <text class="flow__label" x="112" y="166" text-anchor="end">{d.e0}</text>
-        <!-- plan -> clinic (alerts) -->
-        <path class="flow__edge flow__edge--flow" d="M300,160 C260,110 230,100 222,84" marker-end="url(#flow-arrow)" />
-        <text class="flow__label" x="292" y="118">{d.e3}</text>
-        <!-- plan -> patient (reminders) -->
-        <path class="flow__edge flow__edge--flow" d="M470,160 C500,130 540,122 566,116" marker-end="url(#flow-arrow)" />
-        <text class="flow__label" x="486" y="140" text-anchor="end">{d.e1}</text>
-        <!-- patient -> plan (readings) -->
-        <path class="flow__edge flow__edge--flow" d="M640,116 C640,170 560,170 492,206" marker-end="url(#flow-arrow)" />
-        <text class="flow__label" x="614" y="188">{d.e2}</text>
-        <!-- plan -> caregiver (status) -->
-        <path class="flow__edge flow__edge--flow" d="M470,240 C500,290 520,300 538,312" marker-end="url(#flow-arrow)" />
-        <text class="flow__label" x="455" y="300" text-anchor="end">{d.e4}</text>
-        <!-- nodes -->
-        <g class="flow__node"><rect x="20" y="40" width="200" height="76" rx="14" /><text x="120" y="74" text-anchor="middle" class="flow__node-title">{d.clinic}</text><text x="120" y="96" text-anchor="middle" class="flow__node-sub">{d.clinicSub}</text></g>
-        <g class="flow__node"><rect x="540" y="40" width="200" height="76" rx="14" /><text x="640" y="74" text-anchor="middle" class="flow__node-title">{d.patient}</text><text x="640" y="96" text-anchor="middle" class="flow__node-sub">{d.patientSub}</text></g>
-        <g class="flow__node"><rect x="540" y="284" width="200" height="76" rx="14" /><text x="640" y="318" text-anchor="middle" class="flow__node-title">{d.caregiver}</text><text x="640" y="340" text-anchor="middle" class="flow__node-sub">{d.caregiverSub}</text></g>
-        <g class="flow__node flow__node--plan"><rect x="270" y="160" width="220" height="80" rx="14" /><rect x="270" y="160" width="6" height="80" rx="3" class="flow__node-accent" /><text x="384" y="196" text-anchor="middle" class="flow__node-title">{d.plan}</text><text x="384" y="218" text-anchor="middle" class="flow__node-sub">{d.planSub}</text></g>
-      </svg>
-    </figure>
+    <div class="flow__stage" data-reveal style="--i:2">
+      <figure class="flow__diagram">
+        <svg viewBox="0 0 760 400" role="img" aria-label={`${d.clinic} · ${d.plan} · ${d.patient} · ${d.caregiver}`}>
+          <defs>
+            <linearGradient id="beam-teal" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="760" y2="0"><stop offset="0" stop-color="#34b08f" stop-opacity="0" /><stop offset=".5" stop-color="#34b08f" /><stop offset="1" stop-color="#f1cd6d" /></linearGradient>
+            <filter id="beam-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
+          </defs>
+          {edges.map((e, i) => (
+            <g class={`edge ${e.cls ? 'edge--' + e.cls : ''}`} style={`--d:${i * 0.55}s`}>
+              <path class="edge__base" d={e.d} />
+              <path class="edge__glow" d={e.d} filter="url(#beam-glow)" />
+              <path class="edge__beam" d={e.d} />
+            </g>
+          ))}
+          <text class="flow__label" x="112" y="166" text-anchor="end">{d.e0}</text>
+          <text class="flow__label" x="292" y="118">{d.e3}</text>
+          <text class="flow__label" x="486" y="140" text-anchor="end">{d.e1}</text>
+          <text class="flow__label" x="614" y="188">{d.e2}</text>
+          <text class="flow__label" x="455" y="300" text-anchor="end">{d.e4}</text>
+          <g class="flow__node"><rect x="20" y="40" width="200" height="76" rx="14" /><text x="120" y="74" text-anchor="middle" class="flow__node-title">{d.clinic}</text><text x="120" y="96" text-anchor="middle" class="flow__node-sub">{d.clinicSub}</text></g>
+          <g class="flow__node"><rect x="540" y="40" width="200" height="76" rx="14" /><text x="640" y="74" text-anchor="middle" class="flow__node-title">{d.patient}</text><text x="640" y="96" text-anchor="middle" class="flow__node-sub">{d.patientSub}</text></g>
+          <g class="flow__node"><rect x="540" y="284" width="200" height="76" rx="14" /><text x="640" y="318" text-anchor="middle" class="flow__node-title">{d.caregiver}</text><text x="640" y="340" text-anchor="middle" class="flow__node-sub">{d.caregiverSub}</text></g>
+          <g class="flow__node flow__node--plan"><rect x="270" y="160" width="220" height="80" rx="14" /><rect x="270" y="160" width="6" height="80" rx="3" class="flow__node-accent" /><text x="384" y="196" text-anchor="middle" class="flow__node-title">{d.plan}</text><text x="384" y="218" text-anchor="middle" class="flow__node-sub">{d.planSub}</text></g>
+        </svg>
+      </figure>
+      <aside class="queue" aria-label={q.title}>
+        <div class="queue__head"><strong>{q.title}</strong><span class="queue__live"><i></i>{q.live}</span></div>
+        <ol class="queue__list" data-queue={JSON.stringify(q.items)} data-labels={JSON.stringify({ urgent: q.urgent, warning: q.warning })}>
+          {q.items.slice(0, 4).map(it => (
+            <li class={`queue__item queue__item--${it.sev}`}><span class="queue__top"><strong>{it.name}</strong><span class="queue__time">{it.time}</span></span><span class="queue__text">{it.text}</span><span class="queue__sev">{it.sev === 'urgent' ? q.urgent : q.warning}</span></li>
+          ))}
+        </ol>
+        <p class="queue__note small">{q.sample}</p>
+      </aside>
+    </div>
     <ol class="flow__steps">
       {t.flow.steps.map((s, i) => (
         <li data-reveal style={`--i:${i + 1}`}>
@@ -54,14 +69,18 @@ const d = t.flow.diagram
   .flow__head { max-width: 760px; }
   .flow__head .title { margin-top: 20px; }
   .flow__head .lead { margin-top: 22px; }
-  .flow__diagram { margin: clamp(36px, 5vw, 64px) auto 0; max-width: 900px; }
-  .flow__diagram svg { width: 100%; height: auto; font-family: var(--font-sans); }
-  .flow__edge { fill: none; stroke: var(--ink-3); stroke-width: 1.4; }
-  .flow__edge--strong { stroke: var(--teal-800); stroke-width: 2; }
-  .flow__edge--flow { stroke-dasharray: 5 6; animation: dash 1.6s linear infinite; }
-  @keyframes dash { to { stroke-dashoffset: -22; } }
-  @media (prefers-reduced-motion: reduce) { .flow__edge--flow { animation: none; } }
-  .flow__label { font-size: 12.5px; fill: var(--ink-3); font-style: italic; font-family: var(--font-serif); font-size: 14px; }
+  .flow__stage { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: center; margin-top: clamp(36px, 5vw, 64px); }
+  .flow__diagram { margin: 0; }
+  .flow__diagram svg { width: 100%; height: auto; font-family: var(--font-sans); overflow: visible; }
+  .edge__base { fill: none; stroke: var(--line-strong); stroke-width: 1.4; }
+  .edge--strong .edge__base { stroke: var(--teal-800); stroke-width: 2; }
+  .edge__beam, .edge__glow { fill: none; stroke: #34b08f; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 34 400; stroke-dashoffset: 34; animation: beam-run 3.2s cubic-bezier(.45,.05,.3,1) infinite; animation-delay: var(--d); }
+  .edge__glow { stroke-width: 7; opacity: .45; }
+  .edge--alert .edge__beam, .edge--alert .edge__glow { stroke: var(--red); }
+  .edge--strong .edge__beam, .edge--strong .edge__glow { stroke: var(--amber); }
+  @keyframes beam-run { 0% { stroke-dashoffset: 34; opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { stroke-dashoffset: -300; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .edge__beam, .edge__glow { animation: none; opacity: 0; } }
+  .flow__label { fill: var(--ink-3); font-family: var(--font-display); font-size: 14px; }
   .flow__node rect { fill: var(--white); stroke: var(--line-strong); stroke-width: 1; }
   .flow__node-title { font-size: 15px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
   .flow__node-sub { font-size: 12px; fill: var(--ink-3); }
@@ -69,10 +88,55 @@ const d = t.flow.diagram
   .flow__node--plan .flow__node-accent { fill: var(--amber); stroke: none; }
   .flow__node--plan .flow__node-title { fill: var(--paper); }
   .flow__node--plan .flow__node-sub { fill: var(--teal-200); }
+  .queue { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; box-shadow: 0 30px 60px -40px rgba(21, 48, 42, .4); }
+  .queue__head { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 12px; font-size: 15px; }
+  .queue__live { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--red); font-weight: 600; }
+  .queue__live i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .queue__list { display: grid; gap: 8px; min-height: 352px; align-content: start; }
+  .queue__item { display: grid; gap: 3px; padding: 11px 12px 11px 14px; border-radius: 12px; background: var(--paper); border-left: 3px solid var(--amber-deep); font-size: 13.5px; line-height: 1.35; }
+  .queue__item--urgent { border-left-color: var(--red); }
+  .queue__item.is-new { animation: drop-in .6s var(--ease) both; }
+  @keyframes drop-in { from { opacity: 0; transform: translateY(-14px) scale(.97); } to { opacity: 1; transform: none; } }
+  .queue__top { display: flex; justify-content: space-between; gap: 10px; }
+  .queue__time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .queue__text { color: var(--ink-2); }
+  .queue__sev { font-size: 12px; font-weight: 600; color: var(--amber-ink); }
+  .queue__item--urgent .queue__sev { color: var(--red); }
+  .queue__note { margin-top: 10px; color: var(--ink-3); padding: 0 4px; }
   .flow__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 28px; margin-top: clamp(40px, 6vw, 72px); border-top: 1px solid var(--line); }
   .flow__steps li { padding-top: 26px; display: grid; gap: 10px; align-content: start; position: relative; }
   .flow__steps li::before { content: ''; position: absolute; top: -1px; left: 0; width: 44px; height: 2px; background: var(--teal-800); }
   .flow__n { font-size: 30px; color: var(--teal-700); line-height: 1; }
+  @media (max-width: 980px) { .flow__stage { grid-template-columns: 1fr; } .queue__list { min-height: 0; } }
   @media (max-width: 900px) { .flow__steps { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 520px) { .flow__steps { grid-template-columns: 1fr; } .flow__label { font-size: 17px; } .flow__node-title { font-size: 17px; } .flow__node-sub { font-size: 14px; } }
 </style>
+<script>
+  // New alerts drop into the top of the nurse's queue; the list keeps four.
+  for (const list of document.querySelectorAll<HTMLElement>('[data-queue]')) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) continue
+    const items = JSON.parse(list.dataset.queue || '[]') as { name: string; text: string; time: string; sev: string }[]
+    const labels = JSON.parse(list.dataset.labels || '{}') as Record<string, string>
+    let k = 4, visible = false, timer = 0
+    const add = () => {
+      const it = items[k++ % items.length]
+      const li = document.createElement('li')
+      li.className = `queue__item queue__item--${it.sev} is-new`
+      const top = document.createElement('span'); top.className = 'queue__top'
+      const n = document.createElement('strong'); n.textContent = it.name
+      const tm = document.createElement('span'); tm.className = 'queue__time'; tm.textContent = it.time
+      top.append(n, tm)
+      const tx = document.createElement('span'); tx.className = 'queue__text'; tx.textContent = it.text
+      const sv = document.createElement('span'); sv.className = 'queue__sev'; sv.textContent = labels[it.sev] || ''
+      li.append(top, tx, sv)
+      list.prepend(li)
+      while (list.children.length > 4) list.lastElementChild?.remove()
+    }
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      clearInterval(timer)
+      if (visible) timer = window.setInterval(add, 2600)
+    }).observe(list)
+  }
+</script>

@@ -1,0 +1,41 @@
+---
+import type { Dict } from '../i18n'
+import { DEMO_VIDEO_URL } from '../config'
+interface Props { t: Dict }
+const { t } = Astro.props
+const isFile = /\.(mp4|webm)(\?|$)/i.test(DEMO_VIDEO_URL)
+---
+<button class="video-btn" type="button" data-video-open>
+  <span class="video-btn__play" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg></span>
+  {t.video.watch}
+</button>
+<dialog class="video-dialog" data-video-dialog aria-label={t.video.title}>
+  <button class="video-dialog__close" type="button" data-video-close>{t.video.close}</button>
+  <div class="video-dialog__frame" data-video-frame data-src={DEMO_VIDEO_URL} data-file={isFile ? '1' : ''}></div>
+</dialog>
+<style>
+  .video-btn { display: inline-flex; align-items: center; gap: 10px; font-weight: 560; color: var(--ink); min-height: 44px; }
+  .video-btn__play { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--amber); color: var(--teal-900); }
+  .video-btn:hover .video-btn__play { transform: scale(1.06); }
+  .video-dialog { width: min(1100px, 94vw); padding: 0; border: 0; border-radius: 16px; background: #000; overflow: visible; }
+  .video-dialog::backdrop { background: rgba(11, 34, 30, 0.78); backdrop-filter: blur(4px); }
+  .video-dialog__frame { aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; }
+  .video-dialog__frame :global(iframe), .video-dialog__frame :global(video) { width: 100%; height: 100%; border: 0; display: block; }
+  .video-dialog__close { position: absolute; top: -48px; right: 0; color: #fff; font-weight: 560; min-height: 40px; padding: 0 12px; }
+</style>
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-video-dialog]')
+  const frame = document.querySelector<HTMLElement>('[data-video-frame]')
+  document.querySelector('[data-video-open]')?.addEventListener('click', () => {
+    if (!dlg || !frame) return
+    const src = frame.dataset.src || ''
+    frame.innerHTML = frame.dataset.file
+      ? `<video src="${src}" controls autoplay playsinline></video>`
+      : `<iframe src="${src}${src.includes('?') ? '&' : '?'}autoplay=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="video"></iframe>`
+    dlg.showModal()
+  })
+  const close = () => { dlg?.close() }
+  document.querySelector('[data-video-close]')?.addEventListener('click', close)
+  dlg?.addEventListener('close', () => { if (frame) frame.innerHTML = '' })
+  dlg?.addEventListener('click', e => { if (e.target === dlg) close() })
+</script>

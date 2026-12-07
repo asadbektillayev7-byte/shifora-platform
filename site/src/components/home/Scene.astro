@@ -43,24 +43,29 @@ const s = t.story.scene
 {i === 3 && (
   <div class="sc sc--report">
     <div class="sc__head"><span class="sc__title">{s.report.title}</span></div>
-    <div class="sc__adh">
-      <span class="sc__adh-label">{s.report.adherence}</span>
-      <span class="sc__adh-value num">{s.report.adherenceValue}</span>
-      <span class="sc__adh-bar"><i style="--w:92%"></i></span>
+    <div class="sc__ringrow">
+      <svg class="sc__ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="50" class="sc__ring-bg" />
+        <circle cx="60" cy="60" r="50" class="sc__ring-fg" pathLength="100" style="--p:92" />
+      </svg>
+      <div class="sc__ringtext"><span class="num sc__adh-value">{s.report.adherenceValue}</span><span class="sc__adh-label">{s.report.adherence}</span></div>
     </div>
     <dl class="sc__metrics">
       <div><dt>{s.report.measurements}</dt><dd class="num">{s.report.measurementsValue}</dd></div>
       <div><dt>{s.report.alerts}</dt><dd>{s.report.alertsValue}</dd></div>
       <div><dt>{s.report.readmission}</dt><dd>{s.report.readmissionValue}</dd></div>
     </dl>
-    <div class="sc__care"><span class="sc__avatar">SK</span><span>{s.report.caregiver}</span></div>
+    <div class="sc__care">
+      <span class="avatars" aria-hidden="true"><span>DR</span><span>AQ</span><span class="avatars__amber">SK</span></span>
+      <span>{s.report.caregiver}</span>
+    </div>
   </div>
 )}
 <style>
   .sc { width: 100%; max-width: 420px; margin: 0 auto; background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; font-size: 14.5px; line-height: 1.45; color: var(--ink); box-shadow: 0 30px 60px -36px rgba(21, 48, 42, .35); }
   .sc__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .sc__title { font-weight: 600; letter-spacing: -0.01em; }
-  .sc__stamp { font-family: var(--font-serif); font-style: italic; color: var(--amber-ink); border: 1px solid var(--amber-deep); padding: 2px 10px; border-radius: 999px; font-size: 13px; transform: rotate(-4deg); }
+  .sc__stamp { font-family: var(--font-display); color: var(--amber-ink); border: 1px solid var(--amber-deep); padding: 2px 10px; border-radius: 999px; font-size: 13px; transform: rotate(-4deg); }
   .sc__patient { margin-top: 6px; color: var(--ink-3); font-size: 13px; }
   .sc__lines { margin-top: 16px; display: grid; gap: 8px; }
   .sc__lines li { position: relative; padding-left: 16px; }
@@ -97,6 +102,18 @@ const s = t.story.scene
   .sc__trail-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber-deep); flex-shrink: 0; }
   .sc__trail-dot--ok { background: var(--teal-700); }
 
+  .sc__ringrow { margin-top: 16px; display: flex; align-items: center; gap: 18px; }
+  .sc__ring { width: 104px; height: 104px; flex: none; transform: rotate(-90deg); }
+  .sc__ring circle { fill: none; stroke-width: 10; }
+  .sc__ring-bg { stroke: var(--paper-2); }
+  .sc__ring-fg { stroke: var(--teal-700); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1.4s var(--ease) .2s; }
+  :global(.is-active) .sc__ring-fg, :global(.is-in) .sc__ring-fg { stroke-dashoffset: calc(100 - var(--p)); }
+  @media (prefers-reduced-motion: reduce) { .sc__ring-fg { stroke-dashoffset: calc(100 - var(--p)); transition: none; } }
+  .sc__ringtext { display: grid; gap: 2px; }
+  .avatars { display: inline-flex; }
+  .avatars span { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; background: var(--teal-700); color: #fff; border: 2px solid var(--amber-soft); margin-left: -8px; }
+  .avatars span:first-child { margin-left: 0; }
+  .avatars .avatars__amber { background: var(--amber); color: var(--teal-900); }
   .sc__adh { margin-top: 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
   .sc__adh-label { color: var(--ink-3); font-size: 13px; }
   .sc__adh-value { font-size: 34px; color: var(--teal-800); }

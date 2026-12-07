@@ -17,3 +17,9 @@ export const FORM_ENDPOINT = ''
 
 /** Organisation name used in structured data. */
 export const ORG_NAME = 'Shifora'
+
+/**
+ * Product walkthrough video. Leave empty until the video exists: the "watch the demo" button and the
+ * video in the platform page's opening section stay hidden. Accepts a YouTube/Vimeo embed URL or an .mp4 URL.
+ */
+export const DEMO_VIDEO_URL = ''

@@ -29,7 +29,9 @@ const idx = [0, 1, 2, 3]
         <ol class="story__dots">{idx.map(i => <li data-dot={i}></li>)}</ol>
       </div>
     </div>
-    <p class="story__outro title-sm" data-reveal>{t.story.outro}</p>
+    <div class="outro" data-textreveal>
+      <p class="outro__text title" aria-label={t.story.outro}>{t.story.outro.split(' ').map((w, i) => <><span class="outro__w" aria-hidden="true">{w}</span>{' '}</>)}</p>
+    </div>
   </div>
 </section>
 <style>
@@ -52,7 +54,14 @@ const idx = [0, 1, 2, 3]
   .story__dots { position: absolute; left: 24px; bottom: 22px; display: flex; gap: 8px; }
   .story__dots li { width: 22px; height: 3px; border-radius: 999px; background: var(--line-strong); transition: background-color .4s var(--ease), width .4s var(--ease); }
   .story__dots li.is-active { background: var(--teal-800); width: 38px; }
-  .story__outro { margin-top: clamp(40px, 6vw, 72px); max-width: 24em; color: var(--teal-800); }
+  .outro { height: 160vh; margin-top: clamp(24px, 4vw, 48px); }
+  .outro__text { position: sticky; top: 32vh; max-width: 18em; color: var(--teal-800); }
+  .outro__w { opacity: .14; transition: opacity .25s linear; }
+  .story__stage { transition: background-color .8s var(--ease); }
+  .story__stage[data-c="1"] { background: #e9e6dd; }
+  .story__stage[data-c="2"] { background: #e4ede7; }
+  .story__stage[data-c="3"] { background: #f4edd6; }
+  @media (prefers-reduced-motion: reduce) { .outro { height: auto; } .outro__text { position: static; } .outro__w { opacity: 1; } }
   @media (min-width: 901px) {
     .story__chapter { opacity: .38; }
     .story__chapter.is-active { opacity: 1; }
@@ -74,6 +83,7 @@ const idx = [0, 1, 2, 3]
       chapters.forEach((c, j) => c.classList.toggle('is-active', j === i))
       scenes.forEach((s, j) => s.classList.toggle('is-active', j === i))
       dots.forEach((d, j) => d.classList.toggle('is-active', j === i))
+      const stage = root.querySelector<HTMLElement>('.story__stage'); if (stage) stage.dataset.c = String(i)
     }
     set(0)
     if (!('IntersectionObserver' in window)) continue
@@ -81,5 +91,16 @@ const idx = [0, 1, 2, 3]
       for (const e of entries) if (e.isIntersecting) set(Number((e.target as HTMLElement).dataset.chapter))
     }, { rootMargin: '-42% 0px -42% 0px', threshold: 0 })
     chapters.forEach(c => io.observe(c))
+  }
+  // The story's last line lights up word by word as the reader scrolls past it.
+  for (const wrap of document.querySelectorAll<HTMLElement>('[data-textreveal]')) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) continue
+    const ws = Array.from(wrap.querySelectorAll<HTMLElement>('.outro__w'))
+    const update = () => {
+      const r = wrap.getBoundingClientRect(), vh = innerHeight
+      const p = Math.min(1, Math.max(0, (vh * 0.75 - r.top) / (r.height - vh * 0.4)))
+      ws.forEach((w, i) => { w.style.opacity = String(Math.min(1, Math.max(0.14, p * ws.length * 1.15 - i))) })
+    }
+    addEventListener('scroll', update, { passive: true }); update()
   }
 </script>

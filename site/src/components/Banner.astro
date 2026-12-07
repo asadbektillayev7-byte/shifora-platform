@@ -1,0 +1,30 @@
+---
+import { pathFor, type Dict, type Locale } from '../i18n'
+interface Props { t: Dict; locale: Locale }
+const { t, locale } = Astro.props
+---
+<div class="banner" data-banner>
+  <div class="container banner__row">
+    <p class="banner__text"><span class="banner__dot" aria-hidden="true"></span>{t.banner.text} <a href={pathFor(locale, 'pilot')}>{t.banner.link}</a></p>
+    <button class="banner__x" type="button" aria-label={t.banner.close} data-banner-close><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+<script is:inline>
+  try { if (localStorage.getItem('shifora-banner-pilot-1') === '1') document.querySelector('[data-banner]').hidden = true } catch (e) {}
+</script>
+<script>
+  document.querySelector('[data-banner-close]')?.addEventListener('click', () => {
+    const b = document.querySelector<HTMLElement>('[data-banner]'); if (b) b.hidden = true
+    try { localStorage.setItem('shifora-banner-pilot-1', '1') } catch {}
+  })
+</script>
+<style>
+  .banner { background: var(--teal-900); color: var(--paper); font-size: 14.5px; }
+  .banner[hidden] { display: none; }
+  .banner__row { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 42px; position: relative; padding-right: 36px; }
+  .banner__text { text-align: center; }
+  .banner__text a { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; font-weight: 560; margin-left: 6px; }
+  .banner__dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-right: 10px; vertical-align: 2px; }
+  .banner__x { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; color: rgba(246,244,238,.7); }
+  .banner__x:hover { color: var(--paper); }
+</style>

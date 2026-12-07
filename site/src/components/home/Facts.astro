@@ -5,13 +5,12 @@ const { t } = Astro.props
 ---
 <section class="facts" aria-labelledby="facts-title">
   <div class="container">
-    <hr class="rule" />
     <p class="eyebrow facts__eyebrow" id="facts-title" data-reveal>{t.facts.eyebrow}</p>
-    <ul class="facts__list">
+    <ul class="bento">
       {t.facts.items.map((f, i) => (
-        <li data-reveal style={`--i:${i + 1}`}>
-          <span class="facts__value num">{f.value}</span>
-          <span class="facts__label small" set:html={rich(`${f.label} [${f.fn}]`)} />
+        <li class={`bento__cell bento__cell--${i}`} data-reveal style={`--i:${i + 1}`}>
+          <span class="bento__value num" data-count={f.value}>{f.value}</span>
+          <span class="bento__label small" set:html={rich(`${f.label} [${f.fn}]`)} />
         </li>
       ))}
     </ul>
@@ -19,10 +18,40 @@ const { t } = Astro.props
 </section>
 <style>
   .facts { padding: 0 0 clamp(48px, 7vw, 96px); }
-  .facts__eyebrow { padding-top: 28px; }
-  .facts__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
-  .facts__list li { display: grid; gap: 10px; align-content: start; padding-left: 20px; border-left: 1px solid var(--line-strong); }
-  .facts__value { font-size: clamp(38px, 4vw, 58px); line-height: 1; color: var(--teal-800); }
-  .facts__label { color: var(--ink-3); max-width: 24em; }
-  @media (max-width: 860px) { .facts__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; } }
+  .facts__eyebrow { padding-top: 8px; }
+  .bento { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto auto; gap: 14px; margin-top: 20px; }
+  .bento__cell { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 24px 24px 22px; border-radius: var(--radius-lg); background: var(--white); border: 1px solid var(--line); min-height: 172px; }
+  .bento__cell--0 { grid-row: span 2; background: var(--teal-900); color: var(--paper); border-color: var(--teal-900); }
+  .bento__cell--0 .bento__label { color: rgba(246, 244, 238, 0.74); }
+  .bento__cell--0 .bento__label :global(.fn) { color: var(--amber); }
+  .bento__cell--0 .bento__value { font-size: clamp(64px, 8vw, 120px); color: var(--paper); }
+  .bento__value { font-size: clamp(42px, 4.4vw, 64px); line-height: .95; color: var(--teal-800); }
+  .bento__label { color: var(--ink-3); max-width: 26em; }
+  @media (max-width: 860px) { .bento { grid-template-columns: 1fr 1fr; } .bento__cell--0 { grid-row: auto; grid-column: span 2; } }
+  @media (max-width: 480px) { .bento { grid-template-columns: 1fr; } .bento__cell--0 { grid-column: auto; } }
 </style>
+<script>
+  // Count each figure up from zero the first time it is seen; the real value stays in the HTML.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const els = document.querySelectorAll<HTMLElement>('[data-count]')
+  const run = (el: HTMLElement) => {
+    const full = el.dataset.count || ''
+    const m = full.match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/)
+    if (!m || full.includes('/')) return
+    const [, pre, num, post] = m
+    const sep = num.includes(',') ? ',' : '.'
+    const decimals = num.split(/[.,]/)[1]?.length ?? 0
+    const target = parseFloat(num.replace(',', '.'))
+    const start = performance.now(), dur = 1400
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3)
+      el.textContent = pre + (target * e).toFixed(decimals).replace('.', sep) + post
+      if (p < 1) requestAnimationFrame(tick); else el.textContent = full
+    }
+    requestAnimationFrame(tick)
+  }
+  if (!reduce && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { run(e.target as HTMLElement); io.unobserve(e.target) } }), { threshold: 0.6 })
+    els.forEach(el => io.observe(el))
+  }
+</script>

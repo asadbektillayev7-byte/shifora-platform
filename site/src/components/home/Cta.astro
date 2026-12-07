@@ -25,28 +25,67 @@ const msgs = { subject: f.subject, sending: f.sending, success: f.success, error
           <p class="small cta__demo-note">{t.cta.demoNote}</p>
         </div>
       </div>
-      <form class="cta__form" data-demo-form novalidate>
-        <div class="field"><label for="f-name">{f.name}</label><input id="f-name" name="name" type="text" autocomplete="name" required /><span class="field__hint">{f.required}</span></div>
-        <div class="field"><label for="f-clinic">{f.clinic}</label><input id="f-clinic" name="clinic" type="text" autocomplete="organization" required /><span class="field__hint">{f.required}</span></div>
-        <div class="field"><label for="f-role">{f.role}</label><select id="f-role" name="role">{f.roles.map(r => <option value={r}>{r}</option>)}</select></div>
-        <div class="field"><label for="f-phone">{f.phone}</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required /><span class="field__hint">{f.required}</span></div>
-        <div class="field"><label for="f-city">{f.city}</label><input id="f-city" name="city" type="text" autocomplete="address-level2" /></div>
-        <div class="field field--full"><label for="f-message">{f.message}</label><textarea id="f-message" name="message" rows="3" placeholder={f.messagePlaceholder}></textarea></div>
-        <div class="field--full cta__submit">
-          <button class="btn btn--amber btn--lg" type="submit" data-submit>{f.submit}<Arrow /></button>
-          <p class="small cta__privacy">{f.privacy}</p>
+      <form class="cta__form beam" data-demo-form novalidate>
+        <div class="steps field--full" aria-hidden="true">
+          <div class="steps__bar"><span data-steps-fill></span></div>
+          <ol class="steps__labels">{t.steps.labels.map((l, i) => <li data-step-label={i}>{l}</li>)}</ol>
         </div>
+        <p class="sr-only" aria-live="polite" data-step-status></p>
+        <fieldset class="step" data-step="0">
+          <legend class="sr-only">{t.steps.labels[0]}</legend>
+          <div class="field field--full"><label for="f-clinic">{f.clinic}</label><input id="f-clinic" name="clinic" type="text" autocomplete="organization" required /><span class="field__hint">{f.required}</span></div>
+          <div class="field"><label for="f-role">{f.role}</label><select id="f-role" name="role">{f.roles.map(r => <option value={r}>{r}</option>)}</select></div>
+          <div class="field"><label for="f-city">{f.city}</label><input id="f-city" name="city" type="text" autocomplete="address-level2" /></div>
+        </fieldset>
+        <fieldset class="step" data-step="1" hidden>
+          <legend class="sr-only">{t.steps.labels[1]}</legend>
+          <div class="field"><label for="f-name">{f.name}</label><input id="f-name" name="name" type="text" autocomplete="name" required /><span class="field__hint">{f.required}</span></div>
+          <div class="field"><label for="f-phone">{f.phone}</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required /><span class="field__hint">{f.required}</span></div>
+        </fieldset>
+        <fieldset class="step" data-step="2" hidden>
+          <legend class="sr-only">{t.steps.labels[2]}</legend>
+          <div class="field field--full"><label for="f-message">{f.message}</label><textarea id="f-message" name="message" rows="4" placeholder={f.messagePlaceholder}></textarea></div>
+        </fieldset>
+        <div class="field--full cta__nav">
+          <button class="btn btn--ghost" type="button" data-back hidden>{t.steps.back}</button>
+          <button class="btn btn--primary btn--lg" type="button" data-next>{t.steps.next}<Arrow /></button>
+          <button class="btn btn--amber btn--lg" type="submit" data-submit hidden>{f.submit}<Arrow /></button>
+        </div>
+        <p class="small cta__privacy field--full">{f.privacy}</p>
         <p class="cta__status field--full" data-status hidden role="status"></p>
       </form>
     </div>
   </div>
 </section>
-<script define:vars={{ endpoint: FORM_ENDPOINT, email: CONTACT_EMAIL, labels, msgs }}>
+<script define:vars={{ endpoint: FORM_ENDPOINT, email: CONTACT_EMAIL, labels, msgs, stepNames: t.steps.labels, ofWord: t.steps.of }}>
   const form = document.querySelector('[data-demo-form]')
   if (form) {
     const status = form.querySelector('[data-status]')
     const btn = form.querySelector('[data-submit]')
     const btnHtml = btn.innerHTML
+    const steps = Array.from(form.querySelectorAll('[data-step]'))
+    const back = form.querySelector('[data-back]'), next = form.querySelector('[data-next]')
+    const fill = form.querySelector('[data-steps-fill]'), live = form.querySelector('[data-step-status]')
+    let cur = 0
+    const validStep = (i) => {
+      let ok = true
+      for (const el of steps[i].querySelectorAll('[required]')) { const bad = !el.value.trim(); el.closest('.field')?.classList.toggle('is-invalid', bad); if (bad) ok = false }
+      if (!ok) steps[i].querySelector('.is-invalid input')?.focus()
+      return ok
+    }
+    const show = (i, focus = true) => {
+      cur = i
+      steps.forEach((s, j) => { s.hidden = j !== i })
+      form.querySelectorAll('[data-step-label]').forEach((l, j) => { l.classList.toggle('is-done', j < i); l.classList.toggle('is-current', j === i) })
+      if (fill) fill.style.width = ((i + 1) / steps.length * 100) + '%'
+      back.hidden = i === 0; next.hidden = i === steps.length - 1; btn.hidden = i !== steps.length - 1
+      if (live) live.textContent = `${stepNames[i]} · ${i + 1} ${ofWord} ${steps.length}`
+      if (focus) steps[i].querySelector('input,select,textarea')?.focus({ preventScroll: true })
+    }
+    next.addEventListener('click', () => { if (validStep(cur)) show(cur + 1) })
+    back.addEventListener('click', () => show(cur - 1))
+    steps.forEach(s => s.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && cur < steps.length - 1) { e.preventDefault(); next.click() } }))
+    show(0, false)
     form.addEventListener('submit', async (event) => {
       event.preventDefault()
       let ok = true
@@ -55,7 +94,7 @@ const msgs = { subject: f.subject, sending: f.sending, success: f.success, error
         el.closest('.field')?.classList.toggle('is-invalid', bad)
         if (bad) ok = false
       }
-      if (!ok) { form.querySelector('.is-invalid input')?.focus(); return }
+      if (!ok) { const bad = steps.findIndex(st => st.querySelector('.is-invalid')); if (bad >= 0) show(bad); form.querySelector('.is-invalid input')?.focus(); return }
       const data = Object.fromEntries(new FormData(form).entries())
       const subject = `${msgs.subject}: ${data.clinic}`
       const body = Object.entries(data).filter(([, v]) => String(v).trim()).map(([k, v]) => `${labels[k] ?? k}: ${v}`).join('\n')
@@ -65,7 +104,7 @@ const msgs = { subject: f.subject, sending: f.sending, success: f.success, error
           btn.disabled = true; btn.textContent = msgs.sending
           const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ ...data, subject, _subject: subject }) })
           if (!res.ok) throw new Error(String(res.status))
-          status.textContent = msgs.success; status.hidden = false; form.reset()
+          status.textContent = msgs.success; status.hidden = false; form.reset(); show(0, false)
         } catch {
           status.textContent = `${msgs.error} ${email}`; status.hidden = false
         } finally { btn.disabled = false; btn.innerHTML = btnHtml }
@@ -98,10 +137,18 @@ const msgs = { subject: f.subject, sending: f.sending, success: f.success, error
   .field__hint { display: none; font-size: 12.5px; color: var(--red); }
   .field.is-invalid input { border-color: var(--red); }
   .field.is-invalid .field__hint { display: block; }
-  .cta__submit { display: grid; gap: 12px; justify-items: start; margin-top: 6px; }
-  .cta__submit .btn { width: 100%; }
+  .step { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; grid-column: 1 / -1; }
+  .step[hidden] { display: none; }
+  .steps__bar { height: 4px; border-radius: 999px; background: var(--paper-3); overflow: hidden; }
+  .steps__bar span { display: block; height: 100%; width: 33%; background: var(--teal-700); border-radius: 999px; transition: width .4s var(--ease); }
+  .steps__labels { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+  .steps__labels li:nth-child(2) { text-align: center; } .steps__labels li:last-child { text-align: right; }
+  .steps__labels li.is-current { color: var(--ink); font-weight: 620; } .steps__labels li.is-done { color: var(--teal-700); }
+  .cta__form .btn--ghost { color: var(--ink); border-color: var(--line-strong); }
+  .cta__nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  .cta__nav [data-next], .cta__nav [data-submit] { margin-left: auto; }
   .cta__privacy { color: var(--ink-3); }
   .cta__status { padding: 12px 14px; border-radius: 10px; background: var(--teal-50); color: var(--teal-800); font-size: 14.5px; }
   @media (max-width: 980px) { .cta__card { grid-template-columns: 1fr; } }
-  @media (max-width: 560px) { .cta__form { grid-template-columns: 1fr; } .cta__contact { grid-template-columns: 1fr; gap: 2px; } }
+  @media (max-width: 560px) { .cta__form, .step { grid-template-columns: 1fr; } .cta__contact { grid-template-columns: 1fr; gap: 2px; } }
 </style>

@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css'
+import '../styles/tailwind.css'
 import Nav from '../components/Nav.astro'
+import Banner from '../components/Banner.astro'
 import Footer from '../components/Footer.astro'
 import { dicts, locales, pathFor, type Locale, type PageKey } from '../i18n'
 import { ORG_NAME } from '../config'
@@ -45,10 +47,15 @@ const jsonLd = {
   </head>
   <body>
     <a class="skip" href="#main">{locale === 'uz' ? 'Asosiy qismga o‘tish' : locale === 'ru' ? 'К содержимому' : 'Skip to content'}</a>
+    <div class="progress" aria-hidden="true"><span data-progress></span></div>
+    <Banner t={t} locale={locale} />
     <Nav locale={locale} page={page} />
     <main id="main"><slot /></main>
     <Footer locale={locale} page={page} />
     <script>
+      const bar = document.querySelector<HTMLElement>('[data-progress]')
+      const onScroll = () => { const h = document.documentElement.scrollHeight - innerHeight; if (bar) bar.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})` }
+      addEventListener('scroll', onScroll, { passive: true }); onScroll()
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const targets = document.querySelectorAll('[data-reveal]')
       if (reduce || !('IntersectionObserver' in window)) {
@@ -65,4 +72,6 @@ const jsonLd = {
 <style is:global>
   .skip { position: absolute; left: 16px; top: -60px; z-index: 100; padding: 10px 14px; background: var(--ink); color: var(--paper); border-radius: 8px; transition: top .2s; }
   .skip:focus { top: 12px; }
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 80; pointer-events: none; }
+  .progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal-700), var(--amber)); transform-origin: left; transform: scaleX(0); }
 </style>

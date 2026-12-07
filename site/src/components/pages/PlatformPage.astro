@@ -1,14 +1,24 @@
 ---
-import { Image } from 'astro:assets'
+import { Image, getImage } from 'astro:assets'
 import PageHead from '../PageHead.astro'
 import Cta from '../home/Cta.astro'
 import { screen } from '../../lib/screens'
+import { DEMO_VIDEO_URL } from '../../config'
 import type { Dict, Locale } from '../../i18n'
 interface Props { t: Dict; locale: Locale }
 const { t } = Astro.props
 const p = t.pages.platform
+const wide = await getImage({ src: screen('dashboard'), width: 1800, format: 'webp' })
+const videoFile = /\.(mp4|webm)(\?|$)/i.test(DEMO_VIDEO_URL)
 ---
 <PageHead eyebrow={p.eyebrow} title={p.h1} lead={p.lead} />
+<section class="expand" data-expand aria-label={t.hero.captionDesk}>
+  <div class="expand__sticky">
+    <div class="expand__media">
+      {videoFile ? <video src={DEMO_VIDEO_URL} poster={wide.src} muted loop playsinline autoplay></video> : <img src={wide.src} alt={t.hero.captionDesk} width="1440" height="900" />}
+    </div>
+  </div>
+</section>
 {p.groups.map(g => (
   <section class:list={['pg', 'section', `pg--${g.key}`]} id={g.key}>
     <div class="container">
@@ -21,8 +31,8 @@ const p = t.pages.platform
         {g.screens.map((s, i) => (
           <article data-reveal style={`--i:${(i % 3) + 1}`}>
             {g.key === 'staff'
-              ? <figure class="frame frame--bar"><Image src={screen(s.key)} alt={s.title} widths={[640, 960, 1280]} sizes="(max-width: 900px) 92vw, 46vw" /></figure>
-              : <figure class="phone"><Image src={screen(s.key)} alt={s.title} widths={[320, 480, 640]} sizes="(max-width: 700px) 70vw, 260px" /></figure>}
+              ? <div class="browser"><div class="browser__bar" aria-hidden="true"><span class="browser__dots"><i /><i /><i /></span><span class="browser__url">shifora-platform.vercel.app</span></div><Image src={screen(s.key)} alt={s.title} widths={[640, 960, 1280]} sizes="(max-width: 900px) 92vw, 46vw" /></div>
+              : <figure class="android"><Image src={screen(s.key)} alt={s.title} widths={[320, 480, 640]} sizes="(max-width: 700px) 70vw, 260px" /></figure>}
             <h3 class="h4">{s.title}</h3>
             <p class="body small">{s.text}</p>
           </article>
@@ -50,8 +60,14 @@ const p = t.pages.platform
   .pg__grid--desk { grid-template-columns: 1fr 1fr; }
   .pg__grid--phone { grid-template-columns: repeat(3, 1fr); }
   .pg__grid article { display: grid; gap: 10px; align-content: start; }
-  .pg__grid .frame, .pg__grid .phone { margin-bottom: 10px; }
-  .pg__grid .phone { max-width: 260px; }
+  .pg__grid .browser, .pg__grid .android { margin-bottom: 10px; }
+  .pg__grid .android { max-width: 250px; }
+  .expand { height: 190vh; }
+  .expand__sticky { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; overflow: hidden; }
+  .expand__media { width: calc(var(--w, 60) * 1%); max-height: 86vh; aspect-ratio: 16 / 10; border-radius: calc(var(--r, 22) * 1px); overflow: hidden; box-shadow: 0 40px 90px -40px rgba(21, 48, 42, .45); }
+  .expand__media img, .expand__media video { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  @media (max-width: 700px) { .expand { height: auto; padding: 24px var(--gutter); } .expand__sticky { position: static; height: auto; } .expand__media { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .expand { height: auto; padding: 32px var(--gutter); } .expand__sticky { position: static; height: auto; } .expand__media { width: min(100%, 1240px); } }
   .tech { border-top: 1px solid var(--line); }
   .tech__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
   .tech__list { display: grid; border-top: 1px solid var(--line-strong); }
@@ -61,3 +77,19 @@ const p = t.pages.platform
   @media (max-width: 900px) { .pg__grid--desk { grid-template-columns: 1fr; } .tech__grid { grid-template-columns: 1fr; } }
   @media (max-width: 700px) { .pg__grid--phone { grid-template-columns: 1fr; } .tech__list div { grid-template-columns: 1fr; gap: 4px; } }
 </style>
+<script>
+  // The opening screenshot grows from a framed card to full width as the reader scrolls.
+  const ex = document.querySelector<HTMLElement>('[data-expand]')
+  const media = ex?.querySelector<HTMLElement>('.expand__media')
+  if (ex && media && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const update = () => {
+      if (innerWidth <= 700) { media.style.removeProperty('--w'); return }
+      const r = ex.getBoundingClientRect()
+      const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
+      const e = 1 - Math.pow(1 - p, 2)
+      media.style.setProperty('--w', String(60 + 40 * e))
+      media.style.setProperty('--r', String(22 * (1 - e)))
+    }
+    addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update()
+  }
+</script>

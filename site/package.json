@@ -11,12 +11,26 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.5",
-    "@fontsource-variable/golos-text": "^5.3.0",
-    "@fontsource-variable/piazzolla": "^5.3.0",
-    "astro": "^7.4.12"
+    "@fontsource-variable/wix-madefor-display": "^5.3.1",
+    "@fontsource-variable/wix-madefor-text": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.12",
+    "motion": "^15.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "three": "^0.187.0"
   },
   "engines": {
     "node": "24.x"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0"
   }
 }
