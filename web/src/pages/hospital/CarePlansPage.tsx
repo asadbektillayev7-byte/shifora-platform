@@ -7,6 +7,8 @@ import { Badge, Button, Card, Empty, ErrorState, Input, Loading, Notice, StatusB
 import { Icon } from '../../components/Icon'
 import type { PatientStatus } from '../../lib/types'
 import { formatDate, initials } from '../../lib/format'
+import { ApprovalQueue } from '../../components/kit/ApprovalQueue'
+import { Segmented } from '../../components/kit/Segmented'
 
 interface PlanRow {
   id: number
@@ -44,6 +46,8 @@ export function CarePlansPage() {
     <div className="stack">
       <Notice tone="info">{uz.carePlan.versionNote}</Notice>
 
+      <ApprovalQueue onChanged={() => void reload()} />
+
       <div className="row--between">
         <Input
           aria-label={uz.patients.searchPlaceholder}
@@ -52,18 +56,7 @@ export function CarePlansPage() {
           onChange={(e) => setQuery(e.target.value)}
           style={{ maxWidth: 380 }}
         />
-        <div className="chip-group">
-          {FILTERS.map((filter) => (
-            <button
-              key={filter.key}
-              className={`chip ${status === filter.key ? 'chip--on' : ''}`}
-              aria-pressed={status === filter.key}
-              onClick={() => setStatus(filter.key)}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label={t('Reja holati', 'Статус плана')} value={status} onChange={v => setStatus(v)} options={FILTERS.map(f => ({ value: f.key, label: f.label }))} />
       </div>
 
       <Card

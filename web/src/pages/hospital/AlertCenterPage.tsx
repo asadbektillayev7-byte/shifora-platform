@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { Link, useSearchParams } from 'react-router-dom'
 import { uz } from '../../lib/uz'
 import { useLanguage } from '../../lib/i18n'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/hooks'
 import { useAuth } from '../../lib/auth'
-import { Button, Card, Empty, ErrorState, Loading, Modal, Notice, SeverityBadge, Textarea } from '../../components/ui'
+import { Button, Card, ErrorState, Loading, Modal, Notice, SeverityBadge, Textarea } from '../../components/ui'
 import { Icon } from '../../components/Icon'
 import type { AlertItem } from '../../lib/types'
 import { formatDateTime, timeAgo } from '../../lib/format'
+import { Segmented } from '../../components/kit/Segmented'
+import { EmptyState } from '../../components/kit/EmptyState'
+import { StatusTimeline } from '../../components/kit/StatusTimeline'
+import type { TimelineEvent } from '../../components/kit/StatusTimeline'
 
 function AlertDetail({ alertId, onClose, onChanged }: {
   alertId: number
@@ -28,6 +33,7 @@ function AlertDetail({ alertId, onClose, onChanged }: {
     setActionError(null)
     try {
       await api.patch(`/alerts/${alertId}`, changes)
+      toast.success(changes.status === 'closed' ? t('Ogohlantirish yopildi.', 'Оповещение закрыто.') : t('Ogohlantirish yangilandi.', 'Оповещение обновлено.'))
       await reload()
       onChanged()
       return true
@@ -45,6 +51,7 @@ function AlertDetail({ alertId, onClose, onChanged }: {
     setActionError(null)
     try {
       await api.post(`/alerts/${alertId}/notes`, { note })
+      toast.success(t('Qayd saqlandi.', 'Запись сохранена.'))
       setNote('')
       await reload()
     } catch (err) {
@@ -131,19 +138,15 @@ function AlertDetail({ alertId, onClose, onChanged }: {
 
           <div className="stack--sm">
             <div className="strong">{uz.alerts.notes}</div>
-            {data.notes && data.notes.length > 0 ? (
-              data.notes.map((item) => (
-                <div key={item.id} className="notice" style={{ background: 'var(--bg)', borderColor: 'var(--line)', color: 'var(--ink)' }}>
-                  <span className="notice__icon" aria-hidden><Icon name="file" size={18} /></span>
-                  <div>
-                    <div className="small">{item.note}</div>
-                    <div className="small muted">{item.full_name} · {timeAgo(item.created_at)}</div>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="muted small">{uz.alerts.noNotes}</p>
-            )}
+            <StatusTimeline format={formatDateTime} events={(() => {
+              const raw = data as typeof data & { updated_at?: string; resolved_at?: string | null }
+              const ev: TimelineEvent[] = [{ at: data.created_at, title: t('Ogohlantirish yaratildi', 'Оповещение создано'), detail: data.title, tone: 'new' }]
+              for (const n of data.notes ?? []) ev.push({ at: n.created_at, title: `${t('Qayd', 'Запись')} · ${n.full_name}`, detail: n.note, tone: 'note' })
+              if (data.status === 'in_review' || data.status === 'contacted') ev.push({ at: raw.updated_at ?? ev[ev.length - 1].at, title: uz.alerts.state[data.status], detail: data.assigned_name ? `${uz.alerts.columns.assigned}: ${data.assigned_name}` : null, tone: 'work' })
+              if (data.status === 'closed') ev.push({ at: raw.resolved_at ?? raw.updated_at ?? ev[ev.length - 1].at, title: t('Yopildi', 'Закрыто'), detail: data.assigned_name, tone: 'done' })
+              return ev.sort((a, b) => a.at.localeCompare(b.at))
+            })()} />
+            {!data.notes?.length ? <p className="muted small">{uz.alerts.noNotes}</p> : null}
             <Textarea
               aria-label={uz.alerts.notes}
               placeholder={uz.alerts.notePlaceholder}
@@ -215,18 +218,7 @@ export function AlertCenterPage() {
 
   return (
     <div className="stack">
-      <div className="chip-group">
-        {FILTERS.map((item) => (
-          <button
-            key={item.key}
-            className={`chip ${filter === item.key ? 'chip--on' : ''}`}
-            aria-pressed={filter === item.key}
-            onClick={() => setFilter(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label={t('Ogohlantirishlarni saralash', 'Фильтр оповещений')} value={filter} onChange={v => setFilter(v)} options={FILTERS.map(f => ({ value: f.key, label: f.label }))} />
 
       <Card title={uz.alerts.centerTitle} subtitle={data ? t(`${data.alerts.length} ta`, `Оповещений: ${data.alerts.length}`) : undefined} flush>
         {loading ? (
@@ -234,7 +226,7 @@ export function AlertCenterPage() {
         ) : error ? (
           <ErrorState message={error} retry={() => void reload()} />
         ) : !data || data.alerts.length === 0 ? (
-          <Empty icon="check" title={uz.alerts.empty} />
+          <EmptyState icon="checks" title={filter === 'closed' ? t('Yopilgan ogohlantirish yo‘q', 'Закрытых оповещений нет') : t('Barcha ogohlantirishlar ko‘rib chiqilgan', 'Все оповещения разобраны')}>{filter === 'closed' ? t('Yopilgan holatlar shu yerda saqlanadi.', 'Закрытые случаи будут храниться здесь.') : t('Yangi holat paydo bo‘lsa, u shu yerda birinchi bo‘lib ko‘rinadi.', 'Новый случай появится здесь первым.')}</EmptyState>
         ) : (
           data.alerts.map((alert) => (
             <div className="alert-row" key={alert.id}>

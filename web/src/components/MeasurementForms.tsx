@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { uz } from '../lib/uz'
 import { useLanguage } from '../lib/i18n'
 import { api, ApiError } from '../lib/api'
@@ -21,7 +22,7 @@ function toApiTime(value: string) {
 }
 
 export function GlucoseForm({ onClose, onSaved, patientId, defaultContext = 'fasting' }: FormProps) {
-  useLanguage()
+  const { t } = useLanguage()
   const [value, setValue] = useState('')
   const [context, setContext] = useState<MeasurementContext>(defaultContext)
   const [measuredAt, setMeasuredAt] = useState(nowInputValue())
@@ -46,6 +47,7 @@ export function GlucoseForm({ onClose, onSaved, patientId, defaultContext = 'fas
         note,
         patient_id: patientId,
       })
+      toast.success(result.alert_id ? t('Saqlandi. Tibbiy jamoa xabardor qilindi.', 'Сохранено. Медицинская команда уведомлена.') : t('O‘lchov saqlandi.', 'Измерение сохранено.'))
       onSaved(Boolean(result.alert_id))
     } catch (err) {
       if (err instanceof ApiError) {
@@ -103,7 +105,7 @@ export function GlucoseForm({ onClose, onSaved, patientId, defaultContext = 'fas
 }
 
 export function BloodPressureForm({ onClose, onSaved, patientId }: FormProps) {
-  useLanguage()
+  const { t } = useLanguage()
   const [systolic, setSystolic] = useState('')
   const [diastolic, setDiastolic] = useState('')
   const [pulse, setPulse] = useState('')
@@ -132,6 +134,7 @@ export function BloodPressureForm({ onClose, onSaved, patientId }: FormProps) {
         note,
         patient_id: patientId,
       })
+      toast.success(result.alert_id ? t('Saqlandi. Tibbiy jamoa xabardor qilindi.', 'Сохранено. Медицинская команда уведомлена.') : t('O‘lchov saqlandi.', 'Измерение сохранено.'))
       onSaved(Boolean(result.alert_id))
     } catch (err) {
       if (err instanceof ApiError) {
@@ -197,7 +200,7 @@ const SYMPTOM_KEYS = [
 ] as const
 
 export function SymptomForm({ onClose, onSaved, patientId }: FormProps) {
-  useLanguage()
+  const { t } = useLanguage()
   const [feeling, setFeeling] = useState<'good' | 'not_good' | 'bad' | ''>('')
   const [symptoms, setSymptoms] = useState<string[]>([])
   const [note, setNote] = useState('')
@@ -223,6 +226,7 @@ export function SymptomForm({ onClose, onSaved, patientId }: FormProps) {
         note,
         patient_id: patientId,
       })
+      toast.success(result.alert_id ? t('Saqlandi. Tibbiy jamoa xabardor qilindi.', 'Сохранено. Медицинская команда уведомлена.') : t('O‘lchov saqlandi.', 'Измерение сохранено.'))
       onSaved(Boolean(result.alert_id))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : uz.app.errorGeneric)

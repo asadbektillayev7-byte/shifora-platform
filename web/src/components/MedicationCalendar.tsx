@@ -8,6 +8,7 @@ import type { Medication } from '../lib/types'
 import { Button, ErrorState, Loading } from './ui'
 import { Icon } from './Icon'
 import './medication-calendar.css'
+import { Segmented } from './kit/Segmented'
 
 type View = 'day' | 'week' | 'month' | 'year'
 type DoseState = 'taken' | 'unconfirmed' | 'waiting'
@@ -94,7 +95,7 @@ export function MedicationCalendar() {
     </button>
   }
   return <section className="medication-calendar" aria-label={t('Dori qabuli kalendari','Календарь приёма лекарств')}>
-    <div className="mc-toolbar"><div className="mc-views" role="group" aria-label={t('Kalendar ko‘rinishi','Вид календаря')}>{(['day','week','month','year'] as View[]).map(mode => <button type="button" key={mode} aria-pressed={view === mode} onClick={() => { setView(mode); setAnchor(selectedDay) }}>{({day:t('Kun','День'),week:t('Hafta','Неделя'),month:t('Oy','Месяц'),year:t('Yil','Год')})[mode]}</button>)}</div><Button size="sm" onClick={() => { setAnchor(today); setSelectedDay(today) }}>{t('Bugun','Сегодня')}</Button></div>
+    <div className="mc-toolbar"><Segmented size="sm" label={t('Kalendar ko‘rinishi','Вид календаря')} value={view} onChange={mode => { setView(mode); setAnchor(selectedDay) }} options={(['day','week','month','year'] as View[]).map(mode => ({ value: mode, label: ({day:t('Kun','День'),week:t('Hafta','Неделя'),month:t('Oy','Месяц'),year:t('Yil','Год')})[mode] }))} /><Button size="sm" onClick={() => { setAnchor(today); setSelectedDay(today) }}>{t('Bugun','Сегодня')}</Button></div>
     <div className="mc-navigation"><Button variant="ghost" className="icon-button" aria-label={t('Oldingi davr','Предыдущий период')} onClick={() => navigate(-1)}><Icon name="back" /></Button><h2 aria-live="polite">{heading}</h2><Button variant="ghost" className="icon-button" aria-label={t('Keyingi davr','Следующий период')} onClick={() => navigate(1)}><Icon name="arrow" /></Button></div>
     <div className="mc-legend">{(['taken','unconfirmed','waiting'] as DoseState[]).map(state => <span key={state}>{marker(state)}<span>{labels[state]}</span></span>)}</div>
     {data?.medications.length && data.medications.length > 1 ? <label className="mc-filter">{t('Dori','Лекарство')}<select value={medicationId} onChange={event => setMedicationId(event.target.value)}><option value="all">{t('Barcha dorilar','Все лекарства')}</option>{data.medications.map(med => <option key={med.id} value={med.id}>{med.name}</option>)}</select></label> : null}

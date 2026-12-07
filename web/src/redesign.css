@@ -17,3 +17,30 @@ html{font-size:16px}body{font-size:16px;line-height:1.55;background:var(--bg);co
 .work-row strong{font-size:15px}.work-row small{font-size:12px}.work-row .badge{font-size:12px}.worklist__columns{font-size:12px}.patient-preview__detail,.patient-preview dl{font-size:13px}.patient-preview .eyebrow{font-size:11px}.capacity-card>p,.capacity-hours{font-size:12px}.capacity-person small{font-size:11px}.capacity-card__value small{font-size:12px}.capacity-person>span{font-size:13px}.worklist__foot{font-size:12px}.sidebar__section-label{font-size:11px}.profile-link{min-width:48px;width:48px;height:48px}.patient-topbar .language-switch button{min-height:40px}.tabbar__item{font-size:14px}.login-roles button{font-size:12px}.login-form__note{font-size:12px!important}.notification-count{font-size:11px}
 @media(max-width:1250px){.work-row,.worklist__columns{grid-template-columns:1.05fr 1fr 100px}.work-row .badge{max-width:100px}.work-row strong{font-size:14px}}
 @media(max-width:600px){.work-row,.worklist__columns{grid-template-columns:1.08fr 1fr}.work-row strong{font-size:14px}.work-row small{font-size:12px}.work-row .badge{font-size:12px;max-width:100%}.tabbar__item{font-size:13px}.patient-topbar .language-switch button{font-size:12px}.patient-preview__detail,.patient-preview dl{font-size:14px}}
+/* Collapsible staff sidebar: icons only, peeks open on hover with a fine pointer */
+.sidebar{position:sticky;transition:width .25s ease,margin .25s ease,box-shadow .25s ease}
+.sidebar__collapse{position:absolute;top:30px;right:12px;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink-faint);cursor:pointer;z-index:2}
+.sidebar__collapse:hover{color:var(--ink);border-color:var(--line-strong)}
+@media(min-width:1051px){
+.sidebar--collapsed{width:76px}
+.sidebar--collapsed:not(:hover) .sidebar__brand .brand>span:last-child,.sidebar--collapsed:not(:hover) .sidebar__tagline,.sidebar--collapsed:not(:hover) .sidebar__section-label,.sidebar--collapsed:not(:hover) .sidebar__help,.sidebar--collapsed:not(:hover) .navlink__label,.sidebar--collapsed:not(:hover) .sidebar__user>div,.sidebar--collapsed:not(:hover) .sidebar__user .btn{display:none}
+.sidebar--collapsed:not(:hover) .sidebar__brand{padding:80px 0 16px;align-items:center}
+.sidebar--collapsed:not(:hover) .sidebar__collapse{right:20px}
+.sidebar--collapsed:not(:hover) .navlink{justify-content:center;padding-inline:0;position:relative}
+.sidebar--collapsed:not(:hover) .navlink__badge{position:absolute;top:6px;right:8px;min-width:0;width:9px;height:9px;padding:0;font-size:0;border-radius:50%}
+.sidebar--collapsed:not(:hover) .sidebar__user{justify-content:center;padding-inline:0}
+@media(hover:hover) and (pointer:fine){.sidebar--collapsed:hover{width:248px;margin-right:-172px;box-shadow:12px 0 40px #243b3422;transition-delay:.18s}}
+}
+@media(max-width:1050px){.sidebar__collapse{display:none}}
+@media(prefers-reduced-motion:reduce){.sidebar{transition:none}}
+.search-trigger{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 10px 0 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink-faint);font-size:14px;cursor:pointer;min-width:240px}
+.search-trigger:hover{border-color:var(--line-strong);color:var(--ink-soft)}
+.search-trigger span{flex:1;text-align:left}
+.search-trigger kbd{font-family:inherit;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff}
+@media(max-width:1250px){.search-trigger{min-width:0}.search-trigger span,.search-trigger kbd{display:none}}
+/* Patient tab bar: the active pill slides between tabs */
+.tabbar{position:fixed}
+.tabbar__pill{position:absolute;top:10px;left:0;height:61px;border-radius:10px;background:#fff4d2;transition:transform .35s cubic-bezier(.2,.7,.2,1),width .35s cubic-bezier(.2,.7,.2,1);z-index:0}
+.tabbar__item{position:relative;z-index:1}
+.tabbar__item--active{background:transparent}
+@media(prefers-reduced-motion:reduce){.tabbar__pill{transition:none}}

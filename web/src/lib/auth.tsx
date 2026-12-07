@@ -15,6 +15,7 @@ interface AuthValue {
   session: Session | null
   loading: boolean
   login: (phone: string, password: string, roleGroup: RoleGroup) => Promise<void>
+  loginWithCode: (phone: string, code: string, roleGroup: RoleGroup) => Promise<void>
   demo: (roleGroup: RoleGroup, staffRole?: 'doctor' | 'nurse') => void
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -56,6 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession({ user: result.user, context: result.context })
   }, [])
 
+  const loginWithCode = useCallback(async (phone: string, code: string, roleGroup: RoleGroup) => {
+    const result = await api.post<Session & { token: string }>('/auth/otp/verify', { phone, code, role_group: roleGroup })
+    tokenStore.set(result.token)
+    setSession({ user: result.user, context: result.context })
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout')
@@ -72,8 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ session, loading, login, demo, logout, refresh }),
-    [session, loading, login, demo, logout, refresh],
+    () => ({ session, loading, login, loginWithCode, demo, logout, refresh }),
+    [session, loading, login, loginWithCode, demo, logout, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

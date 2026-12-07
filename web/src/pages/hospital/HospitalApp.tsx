@@ -12,6 +12,7 @@ import { QuestionsPage } from './QuestionsPage'
 import { ReportsPage } from './ReportsPage'
 import { PatientProfilePage } from './PatientProfilePage'
 import { MedicationsPage } from './MedicationsPage'
+import { AuditPage } from './AuditPage'
 import { useLanguage } from '../../lib/i18n'
 
 const BASE = '/shifoxona'
@@ -34,7 +35,7 @@ export function HospitalApp() {
   const { data: stats } = useApi<{ urgent: number; open_alerts: number }>('/patients/stats')
   const { data: queue } = useApi<{ counts: { unanswered: number } }>('/questions?limit=1')
 
-  const title = location.pathname.startsWith(`${BASE}/dorilar`) ? t('Dori kutubxonasi', 'Библиотека лекарств') : titles().find((entry) => entry.match.test(location.pathname))?.title ?? uz.app.name
+  const title = location.pathname.startsWith(`${BASE}/audit`) ? t('Audit jurnali', 'Журнал аудита') : location.pathname.startsWith(`${BASE}/dorilar`) ? t('Dori kutubxonasi', 'Библиотека лекарств') : titles().find((entry) => entry.match.test(location.pathname))?.title ?? uz.app.name
 
   const items = [
     { to: BASE, label: uz.nav.hospital.home, icon: '🏠' },
@@ -45,6 +46,7 @@ export function HospitalApp() {
     { to: `${BASE}/ogohlantirishlar`, label: uz.nav.hospital.alerts, icon: '🔔', badge: stats?.open_alerts },
     { to: `${BASE}/savollar`, label: uz.nav.hospital.questions, icon: '❓', badge: queue?.counts.unanswered },
     { to: `${BASE}/hisobotlar`, label: uz.nav.hospital.reports, icon: '📊' },
+    ...(['doctor', 'hospital_admin'].includes(session?.user.role ?? '') ? [{ to: `${BASE}/audit`, label: t('Audit jurnali', 'Журнал аудита'), icon: 'shield' }] : []),
   ]
 
   return (
@@ -63,6 +65,7 @@ export function HospitalApp() {
         <Route path="ogohlantirishlar" element={<AlertCenterPage />} />
         <Route path="savollar" element={<QuestionsPage />} />
         <Route path="hisobotlar" element={<ReportsPage />} />
+        <Route path="audit" element={<AuditPage />} />
         <Route path="*" element={<DashboardPage />} />
       </Routes>
     </SidebarLayout>

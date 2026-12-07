@@ -1,0 +1,22 @@
+/* Tailwind utilities for the shadcn-style parts. Preflight is left out on purpose so the
+   existing hand-written styles keep working; new components are styled with utilities. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-surface: var(--surface);
+  --color-canvas: var(--bg);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-teal: var(--teal-700);
+  --color-teal-soft: var(--teal-50);
+  --color-amber: var(--yellow);
+  --color-amber-soft: var(--yellow-soft);
+  --color-danger: var(--red-700);
+  --color-danger-soft: var(--red-50);
+  --color-warn: var(--amber-700);
+}

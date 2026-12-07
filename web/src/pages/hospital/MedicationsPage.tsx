@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import type { FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { useApi } from '../../lib/hooks'
@@ -62,6 +63,7 @@ export function MedicationsPage() {
       }))
       setEditing(null)
       setMessage(t('Dori kutubxonaga saqlandi.', 'Препарат сохранён в справочнике.'))
+      toast.success(t('Dori kutubxonaga saqlandi.', 'Препарат сохранён в справочнике.'))
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : t('Saqlab bo‘lmadi. Qayta urinib ko‘ring.', 'Не удалось сохранить. Повторите попытку.'))
     } finally {

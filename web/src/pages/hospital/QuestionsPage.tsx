@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useAuth } from '../../lib/auth'
 import { uz } from '../../lib/uz'
 import { useLanguage } from '../../lib/i18n'
@@ -41,7 +42,7 @@ function QuestionDetail({ id, onClose, onChanged }: { id: number; onClose: () =>
       await api.patch(`/questions/${id}`, changes)
       await reload()
       onChanged()
-      if (changes.status === 'answered') setSaved(true)
+      if (changes.status === 'answered') { setSaved(true); toast.success(t('Javob bemorga yuborildi.', 'Ответ отправлен пациенту.')) }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : uz.app.errorGeneric)
     } finally {
@@ -55,6 +56,7 @@ function QuestionDetail({ id, onClose, onChanged }: { id: number; onClose: () =>
     setActionError(null)
     try {
       await api.post(`/questions/${id}/notes`, { note })
+      toast.success(t('Qayd saqlandi.', 'Запись сохранена.'))
       setNote('')
       await reload()
     } catch (err) {

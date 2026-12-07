@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
 import { uz } from '../../lib/uz'
 import { useLanguage } from '../../lib/i18n'
@@ -276,6 +277,7 @@ export function RegisterPatientPage() {
       }
       const result = await api.post<{ patient_id: number }>('/patients', payload)
       setCreatedId(result.patient_id)
+      toast.success(t('Bemor ro‘yxatdan o‘tkazildi, reja tasdiqlandi.', 'Пациент зарегистрирован, план утверждён.'))
     } catch (err) {
       if (err instanceof ApiError) {
         setSubmitError(err.message)

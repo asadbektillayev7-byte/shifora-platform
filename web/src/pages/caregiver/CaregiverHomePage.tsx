@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { Link } from 'react-router-dom'
 import { uz } from '../../lib/uz'
 import { useLanguage } from '../../lib/i18n'
@@ -25,6 +26,7 @@ export function CaregiverHomePage() {
     try {
       await api.post(`/caregiver/patients/${patient.id}/contact-nurse`, { message: message.trim() })
       setContactOpen(false); setMessage(''); setSent(true)
+      toast.success(t('Xabar hamshiraga yuborildi.', 'Сообщение отправлено медсестре.'))
     } catch (err) { setError(err instanceof ApiError ? err.message : uz.app.errorGeneric) }
     finally { setBusy(false) }
   }

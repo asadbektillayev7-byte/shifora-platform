@@ -426,6 +426,27 @@ export async function demoRequest<T>(path: string, options: RequestInit = {}, to
       return finish({ medication: drug })
     }
   }
+  if (route === '/audit' && method === 'GET') {
+    if (!['doctor', 'hospital_admin'].includes(user.role)) fail(403, 'Audit jurnali faqat shifokor va administrator uchun.')
+    // The demo keeps no separate log, so the trail is rebuilt from what the fictional clinic has done.
+    const name = (pid: number) => { const p = s.patients.find(x => x.id === pid); return p ? `${p.last_name} ${p.first_name}` : '' }
+    const entries: Payload[] = []
+    entries.push({ action: 'auth.login', entity_type: 'user', entity_id: user.id, created_at: now(), full_name: user.full_name, role: user.role, meta: null })
+    for (const plan of s.plans) if (plan.approved_at && plan.approver) entries.push({ action: 'care_plan.approve', entity_type: 'care_plan', entity_id: plan.id, created_at: plan.approved_at, full_name: plan.approver.full_name, role: plan.approver.role, meta: { patient: name(plan.patient_id), version: plan.version } })
+    for (const plan of s.plans) if (plan.status === 'draft') entries.push({ action: 'care_plan.create_draft', entity_type: 'care_plan', entity_id: plan.id, created_at: at(today(), '08:40'), full_name: STAFF[1].full_name, role: 'nurse', meta: { patient: name(plan.patient_id), version: plan.version } })
+    for (const a of s.alerts) {
+      for (const n of a.notes ?? []) entries.push({ action: 'alert.note', entity_type: 'alert', entity_id: a.id, created_at: n.created_at, full_name: n.full_name, role: 'nurse', meta: { patient: name(a.patient_id) } })
+      if (a.status !== 'new' && a.assigned_name) entries.push({ action: 'alert.update', entity_type: 'alert', entity_id: a.id, created_at: a.created_at, full_name: a.assigned_name, role: 'nurse', meta: { patient: name(a.patient_id), status: a.status } })
+    }
+    for (const q of s.questions) if (q.answered_at) entries.push({ action: 'question.update', entity_type: 'question', entity_id: q.id, created_at: q.answered_at, full_name: q.answered_by_name ?? STAFF[1].full_name, role: 'nurse', meta: { patient: name(q.patient_id), status: 'answered' } })
+    for (const p of s.patients.slice(0, 12)) {
+      const g = s.measurements[p.id]?.glucose[0]
+      if (g) entries.push({ action: 'glucose.create', entity_type: 'patient', entity_id: p.id, created_at: g.measured_at, full_name: `${p.first_name} ${p.last_name}`, role: 'patient', meta: { patient: name(p.id), value: g.value } })
+      entries.push({ action: 'patient.view', entity_type: 'patient', entity_id: p.id, created_at: new Date(Date.now() - (p.id * 37) * 60_000).toISOString(), full_name: STAFF[p.id % 2].full_name, role: STAFF[p.id % 2].role, meta: { patient: name(p.id) } })
+    }
+    entries.sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))
+    return finish({ entries: entries.slice(0, limit).map((e, i) => ({ id: i + 1, ...e })) })
+  }
   if (route === '/patients/stats') {
     onlyStaff(user)
     return finish({ total: s.patients.length, stable: s.patients.filter(p => p.status === 'stable').length, attention: s.patients.filter(p => p.status === 'attention').length, urgent: s.patients.filter(p => p.status === 'urgent').length, open_alerts: s.alerts.filter(a => a.status !== 'closed').length })

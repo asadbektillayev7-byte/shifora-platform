@@ -1,15 +1,19 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { uz } from '../../lib/uz'
 import { useLanguage } from '../../lib/i18n'
 import { useApi } from '../../lib/hooks'
-import { Button, Card, Empty, ErrorState, Input, Loading, Meter, StatusBadge } from '../../components/ui'
+import { Button, Card, ErrorState, Input, Loading, Meter, StatusBadge } from '../../components/ui'
+import { Segmented } from '../../components/kit/Segmented'
+import { EmptyState } from '../../components/kit/EmptyState'
 import { Icon } from '../../components/Icon'
 import type { PatientListItem, PatientStatus } from '../../lib/types'
 import { initials, timeAgo } from '../../lib/format'
 
+type SortKey = 'name' | 'status' | 'adherence' | 'glucose' | 'activity' | 'alerts'
+
 export function PatientListPage() {
-  useLanguage()
+  const { t } = useLanguage()
   const FILTERS: { key: PatientStatus | 'all'; label: string }[] = [
     { key: 'all', label: uz.app.all },
     { key: 'urgent', label: uz.status.urgentShort },
@@ -20,10 +24,37 @@ export function PatientListPage() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<PatientStatus | 'all'>('all')
 
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'status', dir: 1 })
   const { data, loading, error, reload } = useApi<{ patients: PatientListItem[] }>(
     `/patients?status=${status}&query=${encodeURIComponent(query)}`,
     [status, query],
   )
+
+  const rows = useMemo(() => {
+    const order = ['urgent', 'attention', 'stable']
+    const val = (p: PatientListItem): number | string => {
+      switch (sort.key) {
+        case 'name': return `${p.last_name} ${p.first_name}`
+        case 'status': return order.indexOf(p.status)
+        case 'adherence': return p.adherence ?? -1
+        case 'glucose': return p.last_glucose?.value ?? -1
+        case 'activity': return p.last_activity ? new Date(p.last_activity).getTime() : 0
+        case 'alerts': return p.open_alerts
+      }
+    }
+    return [...(data?.patients ?? [])].sort((a, b) => {
+      const x = val(a), y = val(b)
+      return (typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number)) * sort.dir
+    })
+  }, [data, sort])
+  const head = (key: SortKey, label: string) => {
+    const on = sort.key === key
+    return <th aria-sort={on ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className="inline-flex min-h-8 items-center gap-1 border-0 bg-transparent p-0 font-[inherit] text-[inherit] hover:text-ink" onClick={() => setSort(on ? { key, dir: sort.dir === 1 ? -1 : 1 } : { key, dir: key === 'name' || key === 'status' ? 1 : -1 })}>
+        {label}<span aria-hidden="true" className={on ? 'text-teal' : 'opacity-30'}>{on && sort.dir === -1 ? '↓' : '↑'}</span>
+      </button>
+    </th>
+  }
 
   return (
     <div className="stack">
@@ -37,18 +68,7 @@ export function PatientListPage() {
             style={{ maxWidth: 380 }}
           />
         </div>
-        <div className="chip-group">
-          {FILTERS.map((filter) => (
-            <button
-              key={filter.key}
-              className={`chip ${status === filter.key ? 'chip--on' : ''}`}
-              aria-pressed={status === filter.key}
-              onClick={() => setStatus(filter.key)}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label={t('Holat bo‘yicha saralash', 'Фильтр по состоянию')} value={status} onChange={v => setStatus(v)} options={FILTERS.map(f => ({ value: f.key, label: f.label }))} />
       </div>
 
       <Card
@@ -66,23 +86,25 @@ export function PatientListPage() {
         ) : error ? (
           <ErrorState message={error} retry={() => void reload()} />
         ) : !data || data.patients.length === 0 ? (
-          <Empty icon="search" title={uz.patients.empty} />
+          <EmptyState icon="search" title={uz.patients.empty} action={query || status !== 'all' ? <Button onClick={() => { setQuery(''); setStatus('all') }}>{t('Filtrlarni tozalash', 'Сбросить фильтры')}</Button> : <Button variant="primary" onClick={() => navigate('/shifoxona/royxat')}>{uz.nav.hospital.register}</Button>}>
+            {query || status !== 'all' ? t('Qidiruv yoki holat filtrini o‘zgartirib ko‘ring.', 'Попробуйте изменить поиск или фильтр.') : t('Chiqarilayotgan birinchi bemorni ro‘yxatdan o‘tkazing.', 'Зарегистрируйте первого выписываемого пациента.')}
+          </EmptyState>
         ) : (
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>{uz.patients.columns.patient}</th>
+                  {head('name', uz.patients.columns.patient)}
                   <th>{uz.patients.columns.diabetesType}</th>
-                  <th>{uz.patients.columns.status}</th>
-                  <th>{uz.patients.columns.adherence}</th>
-                  <th>{uz.patients.columns.glucose}</th>
-                  <th>{uz.patients.columns.lastActivity}</th>
-                  <th>{uz.patients.columns.alert}</th>
+                  {head('status', uz.patients.columns.status)}
+                  {head('adherence', uz.patients.columns.adherence)}
+                  {head('glucose', uz.patients.columns.glucose)}
+                  {head('activity', uz.patients.columns.lastActivity)}
+                  {head('alerts', uz.patients.columns.alert)}
                 </tr>
               </thead>
               <tbody>
-                {data.patients.map((patient) => (
+                {rows.map((patient) => (
                   <tr
                     key={patient.id}
                     onClick={() => navigate(`/shifoxona/bemorlar/${patient.id}`)}

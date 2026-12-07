@@ -10,6 +10,7 @@ import { BloodPressureForm, GlucoseForm, SymptomForm } from '../../components/Me
 import type { DailyPlan, GlucoseReading, PlanItem } from '../../lib/types'
 import { formatDate, formatDateTime, formatTime } from '../../lib/format'
 import './patient-redesign.css'
+import { ProgressRing } from '../../components/kit/ProgressRing'
 
 interface TodayResponse {
   patient: { id: number; first_name: string; last_name: string }
@@ -65,7 +66,6 @@ export function PatientHomePage() {
   const completed = ordered.filter(isComplete)
   const missed = ordered.filter(item => item.status === 'missed')
   const lastGlucose = measurements.data?.glucose[0]
-  const progress = plan.summary.total ? Math.min(100, plan.summary.done / plan.summary.total * 100) : 0
   const date = formatDate(plan.date)
 
   function title(item: PlanItem) {
@@ -90,7 +90,7 @@ export function PatientHomePage() {
       {item.status === 'missed' ? <p className="ph-task__status">{t('Qabul qilingani tasdiqlanmagan', 'Приём не подтверждён')}</p> : null}
       {!done ? <div className="ph-task__actions">
         {item.kind === 'medication' ? <>
-          <Button variant="primary" size="lg" disabled={busyId !== null} onClick={() => void act(item, 'take')}><Icon name="check" />{busyId === itemKey(item) ? uz.app.loading : uz.patientHome.take}</Button>
+          <Button variant="primary" size="lg" className="ph-take" disabled={busyId !== null} onClick={() => void act(item, 'take')}><Icon name="check" />{busyId === itemKey(item) ? uz.app.loading : uz.patientHome.take}</Button>
           {item.status !== 'missed' ? <Button size="lg" disabled={busyId !== null} onClick={() => void act(item, 'snooze')}><Icon name="clock" />{uz.patientHome.later}</Button> : null}
           {item.status !== 'missed' ? <Button variant="ghost" disabled={busyId !== null} onClick={() => void act(item, 'missed')}>{t('Qabul qilmadim', 'Приём пропущен')}</Button> : null}
         </> : <Button variant="primary" size="lg" onClick={() => {
@@ -121,7 +121,7 @@ export function PatientHomePage() {
         : <>
           {next ? task(next, true) : <section className="ph-day-complete"><Icon name={missed.length ? 'clock' : 'check'} size={30} /><h2>{missed.length ? t('Bugungi rejani tekshiring', 'Проверьте план на сегодня') : t('Bugungi reja bajarildi', 'План на сегодня выполнен')}</h2><p>{missed.length ? t('Tasdiqlanmagan qabulni quyida ko‘rishingiz mumkin.', 'Неподтверждённые приёмы можно посмотреть ниже.') : t('Keyingi vazifalaringiz shu yerda ko‘rinadi.', 'Следующие задачи появятся здесь.')}</p></section>}
           <div className="ph-summary-grid">
-            <section className="ph-summary"><span>{t('Bugungi reja', 'План на сегодня')}</span><strong>{plan.summary.done}<span> / {plan.summary.total}</span></strong><span>{t('vazifa bajarildi', 'задач выполнено')}</span><div className="ph-progress" role="progressbar" aria-label={uz.patientHome.progress(plan.summary.done, plan.summary.total)} aria-valuenow={plan.summary.done} aria-valuemin={0} aria-valuemax={Math.max(plan.summary.total, 1)}><span style={{ width: `${progress}%` }} /></div></section>
+            <section className="ph-summary ph-summary--ring"><span>{t('Bugungi reja', 'План на сегодня')}</span><div className="flex items-center gap-3"><ProgressRing value={plan.summary.done} max={Math.max(plan.summary.total, 1)} size={76} label={uz.patientHome.progress(plan.summary.done, plan.summary.total)} /><span>{t('vazifa bajarildi', 'задач выполнено')}</span></div></section>
             <section className="ph-summary"><span>{t('Oxirgi glyukoza', 'Последняя глюкоза')}</span>{lastGlucose ? <><strong>{lastGlucose.value}<span> {lastGlucose.unit}</span></strong><span>{formatDateTime(lastGlucose.measured_at)}</span><span className="ph-source">{t('Qo‘lda kiritilgan', 'Введено вручную')}</span></> : measurements.error ? <><p>{t('O‘lchovlar yuklanmadi.', 'Измерения не загрузились.')}</p><Button size="sm" onClick={() => void measurements.reload()}>{uz.app.retry}</Button></> : <><strong>—</strong><span>{t('Hali o‘lchov yo‘q', 'Измерений пока нет')}</span></>}</section>
           </div>
           {later.length ? <details className="ph-disclosure"><summary><span><Icon name="calendar" />{t('Keyinroq', 'Позже')}<span className="ph-count">{later.length}</span></span><Icon name="chevron" /></summary><div className="ph-timeline">{later.map(item => task(item))}</div></details> : null}

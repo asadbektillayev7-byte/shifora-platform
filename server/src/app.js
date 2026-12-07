@@ -19,6 +19,7 @@ import assistantRoutes from './routes/assistant.routes.js';
 import questionRoutes from './routes/questions.routes.js';
 import chatRoutes from './routes/chat.routes.js';
 import medicationRoutes from './routes/medications.routes.js';
+import auditRoutes from './routes/audit.routes.js';
 
 /**
  * The Express application, with no listener attached.
@@ -50,6 +51,7 @@ export function createApp() {
   app.use('/api/questions', questionRoutes);
   app.use('/api/chat', chatRoutes);
   app.use('/api/medications', medicationRoutes);
+  app.use('/api/audit', auditRoutes);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

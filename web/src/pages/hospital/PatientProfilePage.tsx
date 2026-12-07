@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Link, useParams } from 'react-router-dom'
 import { uz } from '../../lib/uz'
 import { api } from '../../lib/api'
@@ -19,6 +20,9 @@ import type {
 } from '../../lib/types'
 import { formatDate, formatDateTime, timeAgo, todayKey } from '../../lib/format'
 import './medications.css'
+import { AdherenceHeatmap } from '../../components/kit/Heatmap'
+import { AvatarStack } from '../../components/kit/AvatarStack'
+import { SlideToConfirm } from '../../components/kit/SlideToConfirm'
 
 interface ProfileResponse {
   patient: PatientRecord
@@ -57,6 +61,7 @@ export function PatientProfilePage() {
   const { id } = useParams()
   const { t } = useLanguage()
   const { data, error, reload } = useApi<ProfileResponse>(`/patients/${id}`, [id])
+  const { data: month } = useApi<{ adherence: { by_day: { date: string; total: number; taken: number; rate: number | null }[] } }>(`/patients/${id}/report?days=30`, [id])
   const [tab, setTab] = useState('overview')
   const [summary, setSummary] = useState<AiSummary | null>(null)
   const [summaryBusy, setSummaryBusy] = useState(false)
@@ -95,6 +100,7 @@ export function PatientProfilePage() {
             </div>
           </div>
           <div className="row">
+            {data.caregivers.length ? <AvatarStack people={data.caregivers.map(c => ({ name: c.full_name, role: c.relation }))} /> : null}
             <StatusBadge status={patient.status} size="lg" />
             <Link className="btn btn--secondary" to={`/shifoxona/hisobotlar?patient=${patient.id}`}><Icon name="chart" size={18} />{uz.patientProfile.openReport}</Link>
           </div>
@@ -138,6 +144,9 @@ export function PatientProfilePage() {
 
       {tab === 'overview' ? (
         <div className="stack">
+          {month ? <Card title={t('Dori qabul qilish xaritasi', 'Карта приёма лекарств')} subtitle={t('So‘nggi 30 kun: har bir kvadrat — bir kun, rang — tasdiqlangan dozalar ulushi.', 'Последние 30 дней: квадрат — день, цвет — доля подтверждённых доз.')}>
+            <AdherenceHeatmap days={month.adherence.by_day} t={t} />
+          </Card> : null}
           <Card title={uz.ai.summaryTitle} action={
             <Button size="sm" onClick={() => void loadSummary()} disabled={summaryBusy}>
               {summaryBusy ? uz.ai.generating : uz.ai.summaryGenerate}
@@ -529,6 +538,7 @@ function CarePlanWorkspace({ patientId, initialPlan, onChanged }: {
       setSelectedId(active.id)
       setMode('view')
       setMessage(t('Yangi reja tasdiqlandi va amaldagi rejaga aylandi.', 'Новый план утверждён и стал действующим.'))
+      toast.success(t('Reja tasdiqlandi.', 'План утверждён.'))
       await Promise.all([reloadPlans(), onChanged()])
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Rejani tasdiqlab bo‘lmadi.', 'Не удалось утвердить план.'))
@@ -567,7 +577,8 @@ function CarePlanWorkspace({ patientId, initialPlan, onChanged }: {
           <p className="med-plan-note">{t('Nom, doza, ovqat bilan bog‘liqlik va vaqtlarni tekshiring. Tasdiqdan keyin ushbu reja bemorga ko‘rinadi, oldingi versiya arxivlanadi.', 'Проверьте название, дозу, связь с едой и время. После утверждения пациент увидит этот план, предыдущая версия останется в архиве.')}</p>
           <Field label={t('Tasdiqlash / o‘zgartirish sababi', 'Причина утверждения / изменения')} required><Textarea aria-label={t('O‘zgartirish sababi', 'Причина изменения')} rows={2} value={reason} onChange={event => setReason(event.target.value)} placeholder={t('Masalan, nazorat qabulida reja qayta ko‘rib chiqildi', 'Например, план пересмотрен на контрольном приёме')} /></Field>
           <label className="med-review-confirm"><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /><span>{t('Retsept va kunlik ketma-ketlikni tekshirdim. Ushbu versiyani tasdiqlayman.', 'Я проверил(а) назначение и ежедневную последовательность. Подтверждаю эту версию.')}</span></label>
-          <div className="med-plan-controls"><Button type="button" onClick={() => beginEdit(selected)} disabled={busy}>{t('Tahrirlashga qaytish', 'Вернуться к редактированию')}</Button><Button type="button" variant="primary" disabled={!confirmed || !reason.trim() || busy} onClick={() => void approve()}><Icon name="checks" size={18} />{busy ? t('Tasdiqlanmoqda…', 'Утверждение…') : t('Tasdiqlash va faollashtirish', 'Утвердить и активировать')}</Button></div>
+          <div className="med-plan-controls"><Button type="button" onClick={() => beginEdit(selected)} disabled={busy}>{t('Tahrirlashga qaytish', 'Вернуться к редактированию')}</Button></div>
+          <SlideToConfirm key={error || 'slide'} disabled={!confirmed || !reason.trim() || busy} onConfirm={approve} label={t('Tasdiqlash va faollashtirish uchun suring', 'Сдвиньте, чтобы утвердить и активировать')} doneLabel={t('Tasdiqlandi', 'Утверждено')} />
         </div>}
       </Card> : null}
       <Card title={t('Kuzatuv va eslatmalar', 'Наблюдение и напоминания')}><details className="med-details"><summary>{t('Amaldagi sozlamalarni ko‘rish', 'Посмотреть настройки')}</summary><div className="med-details-content stack--sm">{selected.monitoring.map(config => <div className="row--between" key={config.id}><span>{config.type === 'glucose' ? t('Glyukoza', 'Глюкоза') : config.type === 'blood_pressure' ? t('Qon bosimi', 'Давление') : t('Holat so‘rovi', 'Самочувствие')}</span><span className="small muted">{config.enabled ? config.times.map(slot => slot.time_of_day).join(' · ') : t('O‘chirilgan', 'Отключено')}</span></div>)}<p className="small muted">{t('Eslatma takrori', 'Повтор напоминания')}: {selected.reminder_repeat_minutes} {t('daq.', 'мин.')} · {t('Takrorlar', 'Повторов')}: {selected.reminder_max_count}</p></div></details></Card>
